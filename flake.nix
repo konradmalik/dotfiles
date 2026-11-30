@@ -182,6 +182,12 @@
         in
         custom.fonts
         // custom.scripts
+        // {
+          ax2-rsc = pkgs.callPackage ./router/ax2.nix {
+            network = import ./network.nix;
+            inherit (self) nixosConfigurations;
+          };
+        }
         // pkgs.lib.optionalAttrs (pkgs.stdenvNoCC.hostPlatform.isLinux) (
           let
             rpiSdCard = "${inputs.nixpkgs}/nixos/modules/installer/sd-card/sd-image-aarch64.nix";

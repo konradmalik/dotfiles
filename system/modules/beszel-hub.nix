@@ -1,17 +1,23 @@
-{ config, pkgs, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 let
   stateDir = "/var/lib/private/beszel-hub";
+  network = import ../../network.nix;
+  inherit (inputs.self) nixosConfigurations;
+  agents = lib.filterAttrs (
+    name: _:
+    nixosConfigurations ? ${name} && nixosConfigurations.${name}.config.services.beszel.agent.enable
+  ) network.hosts;
   systems = (pkgs.formats.yaml { }).generate "beszel-config.yml" {
-    systems = [
-      {
-        name = "rpi4-1";
-        host = "127.0.0.1";
-      }
-      {
-        name = "rpi4-2";
-        host = "192.168.88.3";
-      }
-    ];
+    systems = lib.mapAttrsToList (name: host: {
+      inherit name;
+      host = if name == config.networking.hostName then "127.0.0.1" else host.address;
+    }) agents;
   };
 in
 {

@@ -6,6 +6,7 @@
     ./server.nix
 
     ../modules/blocky.nix
+    ../modules/lan.nix
   ];
 
   nixpkgs.hostPlatform = "aarch64-linux";

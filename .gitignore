@@ -12,3 +12,5 @@ result
 outputs
 *.qcow2
 
+# router script with its CHANGE-ME secrets filled in
+/ax2.rsc
