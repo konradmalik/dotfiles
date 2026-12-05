@@ -24,8 +24,11 @@ in
         "browser.search.suggest.enabled" = true;
         "browser.search.suggest.enabled.private" = true;
         "browser.translations.neverTranslateLanguages" = "pl";
-        "dom.forms.autocomplete.formautofill" = true;
+        "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled" = true;
+        "zen.glance.activation-method" = "alt";
         "zen.library.media.enabled" = true;
+        "zen.pinned-tab-manager.close-shortcut-behavior" = "reset-switch";
+        "zen.pinned-tab-manager.restore-pinned-tabs-to-pinned-url" = true;
         "zen.view.compact.enable-at-startup" = false;
         "zen.view.sidebar-expanded" = false;
         "zen.view.use-single-toolbar" = false;
