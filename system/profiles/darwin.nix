@@ -100,11 +100,11 @@
         mru-spaces = false;
         show-recents = true;
         tilesize = 48;
-        # 1 disables the hot corner
-        wvous-bl-corner = 1;
-        wvous-br-corner = 1;
+        # 1 = disabled, 4 = desktop, 14 = quick note
         wvous-tl-corner = 1;
         wvous-tr-corner = 1;
+        wvous-bl-corner = 4;
+        wvous-br-corner = 14;
         persistent-apps = [
           "/System/Applications/Apps.app"
           "/System/Applications/Mission Control.app"
