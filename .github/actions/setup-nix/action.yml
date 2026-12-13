@@ -20,7 +20,7 @@ runs:
         extra-conf: |
           accept-flake-config = true
     - if: inputs.cachix-auth-token != ''
-      uses: cachix/cachix-action@v17
+      uses: cachix/cachix-action@v18
       with:
         name: "konradmalik"
         authToken: "${{ inputs.cachix-auth-token }}"
