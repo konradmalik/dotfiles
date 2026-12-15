@@ -14,6 +14,7 @@ in
   services.beszel.agent = {
     openFirewall = true;
     smartmon.enable = true;
+    environment.EXTRA_FILESYSTEMS = "/mnt";
   };
   systemd.services.beszel-agent = {
     wants = [ "mnt.mount" ];

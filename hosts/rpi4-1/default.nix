@@ -17,13 +17,4 @@
 
   sops.secrets.healthcheck.key = "healthchecks/rpi4-1";
   konrad.services.healthcheck.urlFile = config.sops.secrets.healthcheck.path;
-
-  fileSystems."/mnt" = {
-    device = "/dev/disk/by-uuid/ea8a0e2d-7ed1-4de7-bd7e-6ffacfba02d8";
-    fsType = "ext4";
-    options = [
-      "nofail"
-      "noatime"
-    ];
-  };
 }

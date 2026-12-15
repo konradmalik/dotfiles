@@ -3,7 +3,6 @@
     enable = true;
     environment = {
       KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJongKPvEA333N3+vpQBYsFKGW7syD1IxsdswjiNlLdj beszel-hub";
-      EXTRA_FILESYSTEMS = "/mnt";
       PACKAGE_UPDATES_INTERVAL = "0";
       SKIP_WIFI = "true";
     };

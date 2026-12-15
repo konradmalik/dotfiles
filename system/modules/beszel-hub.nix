@@ -6,7 +6,6 @@
   ...
 }:
 let
-  stateDir = "/var/lib/private/beszel-hub";
   network = import ../../network.nix;
   inherit (inputs.self) nixosConfigurations;
   agents = lib.filterAttrs (
@@ -32,18 +31,7 @@ in
     environmentFile = config.sops.secrets."beszel/hub-env".path;
   };
 
-  systemd.tmpfiles.rules = [ "d /mnt/beszel-hub :0700 :root :root -" ];
-  fileSystems.${stateDir} = {
-    device = "/mnt/beszel-hub";
-    fsType = "none";
-    options = [
-      "bind"
-      "nofail"
-    ];
-  };
-
   systemd.services.beszel-hub = {
-    unitConfig.RequiresMountsFor = [ stateDir ];
     serviceConfig = {
       LoadCredential = [ "id_ed25519:${config.sops.secrets."beszel/hub-key".path}" ];
       ExecStartPre = [
