@@ -58,7 +58,7 @@ Item {
         border.color: Theme.background
     }
 
-    MouseArea {
+    WheelArea {
         id: mouse
 
         anchors.fill: parent
@@ -75,12 +75,6 @@ Item {
         onPressed: event => mouse.pick(event.x)
         onPositionChanged: event => mouse.pick(event.x)
 
-        // A wheel reports 120-unit steps and a touchpad reports pixels, so only
-        // the sign of the delta is meaningful across both.
-        onWheel: event => {
-            const dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
-            if (dy !== 0)
-                root.moved(root.clamp(root.position + (dy > 0 ? root.step : -root.step)));
-        }
+        onStepped: direction => root.moved(root.clamp(root.position + direction * root.step))
     }
 }

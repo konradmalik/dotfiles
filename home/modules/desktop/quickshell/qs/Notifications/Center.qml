@@ -18,23 +18,19 @@ BarPopup {
             width: parent.width
             height: title.implicitHeight
 
-            Text {
+            PopupText {
                 id: title
 
                 text: root.historyCount > 0 ? "NOTIFICATIONS (" + root.historyCount + ")" : "NOTIFICATIONS"
-                textFormat: Text.PlainText
-                font.family: Theme.popupFontFamily
                 font.pointSize: Theme.popupLabelFontSize
                 color: Theme.muted
             }
 
-            Text {
+            PopupText {
                 anchors.right: parent.right
                 anchors.baseline: title.baseline
                 visible: root.historyCount > 0
                 text: "Clear"
-                textFormat: Text.PlainText
-                font.family: Theme.popupFontFamily
                 font.pointSize: Theme.popupLabelFontSize
                 color: clearMouse.containsMouse ? Theme.text : Theme.muted
 
@@ -53,7 +49,7 @@ BarPopup {
         PopupRow {
             onClicked: Notifs.dnd = !Notifs.dnd
 
-            Text {
+            PopupGlyph {
                 id: dndGlyph
 
                 anchors.left: parent.left
@@ -61,50 +57,39 @@ BarPopup {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Notifs.dnd ? "󰂛" : "󰂚"
                 color: Notifs.dnd ? Theme.accent : Theme.text
-                font.family: Theme.fontFamily
-                font.pointSize: Theme.popupFontSize
             }
 
-            Text {
+            PopupText {
                 anchors.left: dndGlyph.right
                 anchors.leftMargin: 6
                 anchors.right: dndState.left
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Do not disturb"
-                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: Notifs.dnd ? Theme.accent : Theme.text
-                font.family: Theme.popupFontFamily
-                font.pointSize: Theme.popupFontSize
             }
 
             // Spelled out rather than a tick: a row that only reads as "on" when
             // something is there says nothing at all about what off looks like.
-            Text {
+            PopupText {
                 id: dndState
 
                 anchors.right: parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 text: Notifs.dnd ? "on" : "off"
-                textFormat: Text.PlainText
                 color: Notifs.dnd ? Theme.accent : Theme.muted
-                font.family: Theme.popupFontFamily
-                font.pointSize: Theme.popupFontSize
             }
         }
 
-        Text {
+        PopupText {
             width: parent.width
             visible: root.historyCount === 0
             height: implicitHeight + Theme.popupPadding * 2
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: "No notifications"
-            textFormat: Text.PlainText
-            font.family: Theme.popupFontFamily
-            font.pointSize: Theme.popupFontSize
             color: Theme.muted
         }
 

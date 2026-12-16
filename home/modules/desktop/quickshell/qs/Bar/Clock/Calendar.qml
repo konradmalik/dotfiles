@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import qs.Common
+import qs.Ui
 
 // The month behind the clock. The grid is QtQuick.Controls': laying weeks out
 // by hand means getting the lead-in, the month length and the locale's first
@@ -19,14 +20,12 @@ Column {
 
     signal stepped(int step)
 
-    component Stepper: Text {
+    component Stepper: PopupGlyph {
         id: stepper
 
         required property int step
 
         color: mouse.containsMouse ? Theme.text : Theme.muted
-        font.family: Theme.fontFamily
-        font.pointSize: Theme.popupFontSize
 
         // A chevron is a small target, so the area it answers to is larger.
         MouseArea {
@@ -54,13 +53,9 @@ Column {
             text: "󰅁"
         }
 
-        Text {
+        PopupText {
             anchors.centerIn: parent
             text: grid.locale.standaloneMonthName(grid.month) + " " + grid.year
-            textFormat: Text.PlainText
-            color: Theme.text
-            font.family: Theme.popupFontFamily
-            font.pointSize: Theme.popupFontSize
             font.weight: Theme.emphasisWeight
         }
 
@@ -78,18 +73,16 @@ Column {
         spacing: grid.spacing
         locale: grid.locale
 
-        delegate: Text {
+        delegate: PopupText {
             required property string shortName
 
             width: grid.cellWidth
             horizontalAlignment: Text.AlignHCenter
             text: shortName
-            textFormat: Text.PlainText
             // Some locales spell the short name longer than the column; better
             // clipped than bleeding into Monday.
             elide: Text.ElideRight
             color: Theme.muted
-            font.family: Theme.popupFontFamily
             font.pointSize: Theme.popupLabelFontSize
         }
     }
@@ -109,18 +102,15 @@ Column {
         month: root.shown.getMonth()
         year: root.shown.getFullYear()
 
-        delegate: Text {
+        delegate: PopupText {
             required property var model
 
             width: grid.cellWidth
             horizontalAlignment: Text.AlignHCenter
             text: model.day
-            textFormat: Text.PlainText
             // The days either side are there to square off the weeks; they are
             // not this month's business.
             color: model.today ? Theme.accent : model.month === grid.month ? Theme.text : Theme.low
-            font.family: Theme.popupFontFamily
-            font.pointSize: Theme.popupFontSize
             font.weight: model.today ? Theme.emphasisWeight : Font.Normal
         }
     }

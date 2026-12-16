@@ -9,6 +9,12 @@ Singleton {
     property bool launcherOpen: false
     property bool powerOpen: false
 
+    // Both take the keyboard exclusively, so only one can be up at a time.
+    onLauncherOpenChanged: if (launcherOpen)
+        powerOpen = false
+    onPowerOpenChanged: if (powerOpen)
+        launcherOpen = false
+
     // Whether the tray is showing its icons. Deliberately a plain property: it
     // is meant to be forgotten when the shell restarts -- which starts it
     // expanded again -- and it is one tray however many bars are drawing it.
@@ -22,9 +28,4 @@ Singleton {
     // Falls back to the first screen, because hyprland reports no focus while
     // it is still working out the monitor it just gained.
     readonly property var focusedScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
-
-    function closeAll() {
-        launcherOpen = false;
-        powerOpen = false;
-    }
 }

@@ -11,12 +11,8 @@ Row {
 
     readonly property int count: SystemTray.items.values.length
 
-    // Anything at all in the tray gets the button; only an empty one does not.
-    readonly property bool collapsible: root.count > 0
-    readonly property bool showItems: !root.collapsible || Shell.trayExpanded
-
     // An empty tray takes no space in the bar row, gap included.
-    visible: root.collapsible
+    visible: root.count > 0
 
     Repeater {
         model: SystemTray.items
@@ -26,7 +22,7 @@ Row {
 
             required property var modelData
 
-            active: root.showItems
+            active: Shell.trayExpanded
             tooltip: modelData.tooltipTitle || modelData.title || modelData.id
 
             // Some items exist only to hold a menu and treat a left click as a
@@ -62,7 +58,6 @@ Row {
     // Last in the row: the icons open out to the left of it, so the button
     // itself does not move as they come and go.
     BarItem {
-        active: root.collapsible
         text: Shell.trayExpanded ? "󰅂" : "󰅁"
         color: Theme.muted
         tooltip: Shell.trayExpanded ? "Hide tray" : root.count + (root.count === 1 ? " tray icon" : " tray icons")

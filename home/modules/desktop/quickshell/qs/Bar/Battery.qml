@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 import Quickshell.Services.UPower
 import qs.Common
 import qs.Config
@@ -36,10 +35,6 @@ BarItem {
     // power-profiles-daemon.
     readonly property var availableProfiles: profileOrder.filter(p => p !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
 
-    function bucket(icons) {
-        return icons[Math.min(icons.length - 1, Math.floor(root.level * icons.length))];
-    }
-
     // Rounded to minutes before splitting, so 7199s reads 2h 0m, not 1h 60m.
     function duration(seconds) {
         const minutes = Math.round(seconds / 60);
@@ -57,7 +52,7 @@ BarItem {
 
     active: Env.hasBattery && (battery?.isLaptopBattery ?? false)
     // The level of a plugged battery is in the tooltip.
-    text: status === "charging" ? bucket(chargingIcons) : status === "plugged" ? "󰚥" : bucket(dischargingIcons)
+    text: status === "charging" ? Theme.glyph(chargingIcons, level) : status === "plugged" ? "󰚥" : Theme.glyph(dischargingIcons, level)
     // Low charge only matters when nothing is going to top it up.
     color: status !== "discharging" || level > 0.30 ? Theme.text : level > 0.15 ? Theme.warning : Theme.urgent
     tooltip: {
@@ -76,33 +71,26 @@ BarItem {
             root.popupOpen = !root.popupOpen;
     }
 
-    LazyLoader {
-        active: root.popupOpen
+    popup: BarPopup {
+        anchorItem: root
 
-        BarPopup {
-            anchorItem: root
-            visible: true
+        Dropdown {
+            width: Theme.popupWidth
+            title: "Profile"
+            current: PowerProfiles.profile
+            options: root.availableProfiles.map(p => ({
+                        value: p,
+                        label: PowerProfile.toString(p),
+                        icon: root.profileIcons[p]
+                    }))
 
-            onDismissed: root.popupOpen = false
+            // The popup holds nothing else, so there is no point making
+            // someone open the list before they can pick from it.
+            expanded: true
 
-            Dropdown {
-                width: Theme.popupWidth
-                title: "Profile"
-                current: PowerProfiles.profile
-                options: root.availableProfiles.map(p => ({
-                            value: p,
-                            label: PowerProfile.toString(p),
-                            icon: root.profileIcons[p]
-                        }))
-
-                // The popup holds nothing else, so there is no point making
-                // someone open the list before they can pick from it.
-                expanded: true
-
-                onPicked: value => {
-                    PowerProfiles.profile = value;
-                    root.popupOpen = false;
-                }
+            onPicked: value => {
+                PowerProfiles.profile = value;
+                root.popupOpen = false;
             }
         }
     }

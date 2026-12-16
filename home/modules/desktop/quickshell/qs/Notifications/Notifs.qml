@@ -29,12 +29,20 @@ Singleton {
     readonly property var history: [...server.trackedNotifications.values].reverse().filter(n => !n.transient)
     readonly property int count: popups.length
 
+    function show(notification) {
+        if (!root.dnd && !root.popups.includes(notification))
+            root.popups = [notification].concat(root.popups);
+    }
+
     function accept(notification) {
+        // Neither shown nor kept, so nothing would ever let go of it again.
+        if (root.dnd && notification.transient)
+            return;
+
         // An untracked notification is destroyed the moment this returns.
         notification.tracked = true;
 
-        if (!root.dnd)
-            root.popups = [notification].concat(root.popups);
+        root.show(notification);
 
         // Keep the history bounded; the oldest drop off the end. Counted the way
         // history counts it, so a burst of transient ones cannot push the real
@@ -42,7 +50,8 @@ Singleton {
         // and untracking one shifts every index after it out from under the
         // loop. forget() rather than a bare untrack, because an untracked
         // notification is destroyed and must not be left sitting in popups.
-        const kept = [...server.trackedNotifications.values].filter(n => !n.transient);
+        // The new one is not in that list until this returns.
+        const kept = [...server.trackedNotifications.values, notification].filter(n => !n.transient);
         for (let i = 0; i < kept.length - Theme.notificationHistory; i++)
             root.forget(kept[i]);
     }
@@ -110,6 +119,17 @@ Singleton {
 
             function onClosed() {
                 root.popups = root.popups.filter(n => n !== watched.modelData);
+            }
+
+            // A sender replacing a notification updates it in place, with no
+            // new onNotification. One still in the history but off screen has
+            // to be brought back, or a player's next track never shows.
+            function onSummaryChanged() {
+                root.show(watched.modelData);
+            }
+
+            function onBodyChanged() {
+                root.show(watched.modelData);
             }
         }
     }

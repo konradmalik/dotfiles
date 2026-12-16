@@ -77,23 +77,19 @@ Column {
         width: parent.width
         height: elapsed.implicitHeight
 
-        Text {
+        PopupText {
             id: elapsed
 
             anchors.left: parent.left
             text: root.clock(seek.value * root.player.length)
-            textFormat: Text.PlainText
             color: Theme.muted
-            font.family: Theme.popupFontFamily
             font.pointSize: Theme.popupLabelFontSize
         }
 
-        Text {
+        PopupText {
             anchors.right: parent.right
             text: root.clock(root.player.length)
-            textFormat: Text.PlainText
             color: Theme.muted
-            font.family: Theme.popupFontFamily
             font.pointSize: Theme.popupLabelFontSize
         }
     }

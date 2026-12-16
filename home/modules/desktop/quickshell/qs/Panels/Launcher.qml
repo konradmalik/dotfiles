@@ -55,7 +55,7 @@ Overlay {
         // close: the query is a typo the user still wants to correct.
         if (!entry)
             return;
-        entry.execute();
+        Cmd.launch(entry);
         Shell.launcherOpen = false;
     }
 
@@ -72,6 +72,7 @@ Overlay {
             return;
         input.clear();
         root.selected = 0;
+        list.positionViewAtBeginning();
         input.forceActiveFocus();
     }
     // Any new result set -- a keystroke, or an application appearing -- makes
@@ -93,6 +94,11 @@ Overlay {
             border.width: 1
             border.color: Theme.border
             radius: Theme.popupRadius
+
+            // Keeps clicks on the card from reaching the dismissing backdrop.
+            MouseArea {
+                anchors.fill: parent
+            }
 
             Item {
                 id: search
@@ -184,23 +190,17 @@ Overlay {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - parent.spacing - root.iconSize
 
-                            Text {
+                            PopupText {
                                 width: parent.width
                                 text: row.modelData.name
-                                textFormat: Text.PlainText
-                                color: Theme.text
-                                font.family: Theme.popupFontFamily
-                                font.pointSize: Theme.popupFontSize
                                 elide: Text.ElideRight
                             }
 
-                            Text {
+                            PopupText {
                                 width: parent.width
                                 visible: text !== ""
                                 text: row.modelData.genericName
-                                textFormat: Text.PlainText
                                 color: Theme.muted
-                                font.family: Theme.popupFontFamily
                                 font.pointSize: Theme.popupLabelFontSize
                                 elide: Text.ElideRight
                             }

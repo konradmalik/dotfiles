@@ -30,21 +30,17 @@ Column {
     PopupRow {
         onClicked: root.expanded = !root.expanded
 
-        Text {
+        PopupText {
             anchors.left: parent.left
             anchors.leftMargin: 8
             anchors.right: chevron.left
             anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
             text: root.title + ": " + root.labelOf(root.current)
-            textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: Theme.text
-            font.family: Theme.popupFontFamily
-            font.pointSize: Theme.popupFontSize
         }
 
-        Text {
+        PopupGlyph {
             id: chevron
 
             anchors.right: parent.right
@@ -52,8 +48,6 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             text: root.expanded ? "󰅃" : "󰅀"
             color: Theme.muted
-            font.family: Theme.fontFamily
-            font.pointSize: Theme.popupFontSize
         }
     }
 
@@ -80,7 +74,7 @@ Column {
 
             // Glyphs come out of the monospace nerd font, labels out of the
             // popup font, so they cannot share a Text.
-            Text {
+            PopupGlyph {
                 id: glyph
 
                 anchors.left: parent.left
@@ -89,25 +83,20 @@ Column {
                 visible: text !== ""
                 text: row.modelData.icon ?? ""
                 color: row.isCurrent ? Theme.accent : Theme.text
-                font.family: Theme.fontFamily
-                font.pointSize: Theme.popupFontSize
             }
 
-            Text {
+            PopupText {
                 anchors.left: glyph.visible ? glyph.right : parent.left
                 anchors.leftMargin: glyph.visible ? 6 : 8
                 anchors.right: mark.left
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.modelData.label
-                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: row.isCurrent ? Theme.accent : Theme.text
-                font.family: Theme.popupFontFamily
-                font.pointSize: Theme.popupFontSize
             }
 
-            Text {
+            PopupGlyph {
                 id: mark
 
                 anchors.right: parent.right
@@ -116,8 +105,6 @@ Column {
                 visible: row.isCurrent
                 text: "󰄬"
                 color: Theme.accent
-                font.family: Theme.fontFamily
-                font.pointSize: Theme.popupFontSize
             }
         }
     }

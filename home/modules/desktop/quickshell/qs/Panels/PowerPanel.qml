@@ -76,6 +76,11 @@ Overlay {
         Keys.onEnterPressed: root.activate(root.selected)
         focus: true
 
+        // Keeps clicks on the card from reaching the dismissing backdrop.
+        MouseArea {
+            anchors.fill: parent
+        }
+
         Row {
             id: tiles
 
@@ -112,13 +117,9 @@ Overlay {
                             font.pointSize: Theme.fontSize * 2
                         }
 
-                        Text {
+                        PopupText {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: tile.modelData.label
-                            textFormat: Text.PlainText
-                            color: Theme.text
-                            font.family: Theme.popupFontFamily
-                            font.pointSize: Theme.popupFontSize
                         }
                     }
 

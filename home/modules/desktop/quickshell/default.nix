@@ -65,44 +65,36 @@ let
   '';
 
   # A camera exposes no "in use" flag to read, so the device nodes are watched
-  # for open/close with inotify and fuser is asked who is holding them. Nothing
-  # polls: the scan runs only when something actually opens or closes a camera.
+  # for open/close with inotify, and cameraUsers is asked who is holding them
+  # only when one of them actually opens or closes.
+  #
+  # exec, because quickshell ends a process with SIGKILL: a wrapping shell would
+  # die alone and leave inotifywait behind.
   cameraWatch = pkgs.writeShellScript "quickshell-camera-watch" ''
-    set -u
-
     set -- /dev/video*
-    [ -e "$1" ] || { printf '\n'; exit 0; }
+    [ -e "$1" ] || exit 0
+    exec ${pkgs.inotify-tools}/bin/inotifywait -q -m -e open -e close "$@"
+  '';
 
-    # fuser prints the holding pids on stdout, and comm turns each one into the
-    # name worth showing. One line of comma separated names, empty when idle.
-    users() {
-      out=""
-      for pid in $(${pkgs.psmisc}/bin/fuser "$@" 2>/dev/null); do
-        [ -r "/proc/$pid/comm" ] || continue
-        read -r name < "/proc/$pid/comm" || continue
-        case " $out " in
-        *" $name "*) ;;
-        *) out="''${out:+$out, }$name" ;;
-        esac
-      done
-      printf '%s' "$out"
-    }
+  # A replugged camera is a new device node, which a watch on the old one never
+  # hears about. attrib, because a new node is unreadable until udev has set its
+  # permissions.
+  cameraPlugWatch = pkgs.writeShellScript "quickshell-camera-plug-watch" ''
+    exec ${pkgs.inotify-tools}/bin/inotifywait -q -m -e create -e delete -e attrib --include '/video[0-9]+$' /dev
+  '';
 
-    state=""
-    emit() {
-      new="$(users "$@")"
-      if [ "$new" != "$state" ]; then
-        state="$new"
-        printf '%s\n' "$new"
-      fi
-    }
-
-    # The scan is what decides; inotify only says when to run it, so a dropped
-    # event costs nothing past the next open or close.
-    ${pkgs.inotify-tools}/bin/inotifywait -q -m -e open -e close "$@" | {
-      emit "$@"
-      while read -r _; do emit "$@"; done
-    }
+  # fuser prints the holding pids on stdout, and comm turns each one into the
+  # name worth showing. One line of comma separated names, empty when idle.
+  cameraUsers = pkgs.writeShellScript "quickshell-camera-users" ''
+    out=""
+    for pid in $(${pkgs.psmisc}/bin/fuser /dev/video* 2>/dev/null); do
+      read -r name 2>/dev/null < "/proc/$pid/comm" || continue
+      case ", $out, " in
+      *", $name, "*) ;;
+      *) out="''${out:+$out, }$name" ;;
+      esac
+    done
+    printf '%s\n' "$out"
   '';
 
   qmlString = value: ''"${value}"'';
@@ -159,6 +151,8 @@ let
             readonly property list<string> tailscaleToggle: ${qmlList [ "${tailscaleToggle}" ]}
             readonly property list<string> tailscaleCopyIp: ${qmlList [ "${tailscaleCopyIp}" ]}
             readonly property list<string> cameraWatch: ${qmlList [ "${cameraWatch}" ]}
+            readonly property list<string> cameraPlugWatch: ${qmlList [ "${cameraPlugWatch}" ]}
+            readonly property list<string> cameraUsers: ${qmlList [ "${cameraUsers}" ]}
 
             // empty while the module is off; the cli is only built while it is on
             readonly property string monitorPanel: ${qmlString monitors.panel}
@@ -172,6 +166,8 @@ let
             readonly property string bluetoothTui: ${qmlString (lib.getExe pkgs.bluetui)}
 
             readonly property string systemctl: "${pkgs.systemd}/bin/systemctl"
+            readonly property string journalctl: "${pkgs.systemd}/bin/journalctl"
+            readonly property string systemdRun: "${pkgs.systemd}/bin/systemd-run"
             readonly property string loginctl: "${pkgs.systemd}/bin/loginctl"
             readonly property string hyprctl: "${osConfig.programs.hyprland.package}/bin/hyprctl"
             readonly property string ip: "${pkgs.iproute2}/bin/ip"

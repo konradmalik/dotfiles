@@ -20,6 +20,7 @@ BarItem {
     Process {
         id: proc
 
+        running: true
         command: [Env.hyprctl, "-j", "devices"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -32,19 +33,12 @@ BarItem {
         }
     }
 
-    function refresh() {
-        if (!proc.running)
-            proc.running = true;
-    }
-
-    Component.onCompleted: root.refresh()
-
     Connections {
         target: Hyprland
 
         function onRawEvent(event) {
             if (event.name === "activelayout")
-                root.refresh();
+                proc.running = true;
         }
     }
 }

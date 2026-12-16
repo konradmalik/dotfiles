@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 import qs.Common
 import qs.Config
 import qs.Ui
@@ -18,35 +17,24 @@ BarItem {
     onScrolledUp: Brightness.set(root.level + 0.05)
     onScrolledDown: Brightness.set(root.level - 0.05)
 
-    LazyLoader {
-        active: root.popupOpen
+    popup: BarPopup {
+        anchorItem: root
 
-        BarPopup {
-            anchorItem: root
-            visible: true
+        Column {
+            width: Theme.popupWidth
+            spacing: Theme.popupPadding
 
-            onDismissed: root.popupOpen = false
+            PopupText {
+                width: parent.width
+                text: Math.round(root.level * 100) + "%"
+                horizontalAlignment: Text.AlignHCenter
+            }
 
-            Column {
-                width: Theme.popupWidth
-                spacing: Theme.popupPadding
+            Slider {
+                width: parent.width
+                value: root.level
 
-                Text {
-                    width: parent.width
-                    text: Math.round(root.level * 100) + "%"
-                    textFormat: Text.PlainText
-                    horizontalAlignment: Text.AlignHCenter
-                    color: Theme.text
-                    font.family: Theme.popupFontFamily
-                    font.pointSize: Theme.popupFontSize
-                }
-
-                Slider {
-                    width: parent.width
-                    value: root.level
-
-                    onMoved: value => Brightness.set(value)
-                }
+                onMoved: value => Brightness.set(value)
             }
         }
     }

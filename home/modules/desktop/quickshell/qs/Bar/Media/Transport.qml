@@ -24,12 +24,10 @@ Row {
 
         // Not `parent`: a PopupRow puts what it is given inside its own body
         // item, so the button has to be named to be reached from in there.
-        Text {
+        PopupGlyph {
             anchors.centerIn: parent
             text: button.glyph
             color: button.enabled ? Theme.text : Theme.muted
-            font.family: Theme.fontFamily
-            font.pointSize: Theme.popupFontSize
         }
     }
 

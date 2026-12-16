@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 import Quickshell.Services.Pipewire
 import qs.Common
 import qs.Config
@@ -62,51 +61,37 @@ BarItem {
         objects: root.sinks.concat(root.sources)
     }
 
-    LazyLoader {
-        active: root.popupOpen
+    popup: BarPopup {
+        anchorItem: root
 
-        BarPopup {
-            anchorItem: root
-            visible: true
+        Column {
+            width: Theme.popupWidth
+            spacing: Theme.popupPadding
 
-            onDismissed: root.popupOpen = false
+            PopupText {
+                width: parent.width
+                text: root.muted ? "Muted" : Math.round(root.volume * 100) + "%"
+                horizontalAlignment: Text.AlignHCenter
+                color: root.muted ? Theme.muted : Theme.text
+            }
 
-            Column {
-                width: Theme.popupWidth
-                spacing: Theme.popupPadding
+            Slider {
+                width: parent.width
+                value: root.volume
+                fill: root.muted ? Theme.muted : Theme.accent
 
-                Text {
-                    width: parent.width
-                    text: root.muted ? "Muted" : Math.round(root.volume * 100) + "%"
-                    textFormat: Text.PlainText
-                    horizontalAlignment: Text.AlignHCenter
-                    color: root.muted ? Theme.muted : Theme.text
-                    font.family: Theme.popupFontFamily
-                    font.pointSize: Theme.popupFontSize
+                onMoved: value => root.setVolume(value)
+            }
+
+            PopupRow {
+                onClicked: {
+                    root.popupOpen = false;
+                    Cmd.term(Env.mixer);
                 }
 
-                Slider {
-                    width: parent.width
-                    value: root.volume
-                    fill: root.muted ? Theme.muted : Theme.accent
-
-                    onMoved: value => root.setVolume(value)
-                }
-
-                PopupRow {
-                    onClicked: {
-                        root.popupOpen = false;
-                        Cmd.term(Env.mixer);
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Mixer"
-                        textFormat: Text.PlainText
-                        color: Theme.text
-                        font.family: Theme.popupFontFamily
-                        font.pointSize: Theme.popupFontSize
-                    }
+                PopupText {
+                    anchors.centerIn: parent
+                    text: "Mixer"
                 }
             }
         }

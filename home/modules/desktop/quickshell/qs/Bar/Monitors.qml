@@ -36,30 +36,23 @@ BarItem {
         }
     }
 
-    LazyLoader {
-        active: root.popupOpen
+    popup: BarPopup {
+        anchorItem: root
 
-        BarPopup {
-            anchorItem: root
-            visible: true
+        Dropdown {
+            width: Theme.popupWidth
+            title: "Profile"
+            current: root.current
+            options: Env.monitorProfiles.map(p => ({
+                        value: p,
+                        label: p
+                    }))
 
-            onDismissed: root.popupOpen = false
+            expanded: true
 
-            Dropdown {
-                width: Theme.popupWidth
-                title: "Profile"
-                current: root.current
-                options: Env.monitorProfiles.map(p => ({
-                            value: p,
-                            label: p
-                        }))
-
-                expanded: true
-
-                onPicked: value => {
-                    Cmd.run([Env.monitors, value]);
-                    root.popupOpen = false;
-                }
+            onPicked: value => {
+                Cmd.run([Env.monitors, value]);
+                root.popupOpen = false;
             }
         }
     }

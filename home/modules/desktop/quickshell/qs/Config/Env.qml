@@ -46,6 +46,8 @@ Singleton {
     readonly property list<string> tailscaleToggle: ["true"]
     readonly property list<string> tailscaleCopyIp: ["true"]
     readonly property list<string> cameraWatch: ["true"]
+    readonly property list<string> cameraPlugWatch: ["true"]
+    readonly property list<string> cameraUsers: ["true"]
 
     readonly property string monitorPanel: "eDP-1"
     readonly property list<string> monitorProfiles: ["default", "docked", "mirror"]
@@ -58,6 +60,8 @@ Singleton {
     readonly property string bluetoothTui: "bluetui"
 
     readonly property string systemctl: "systemctl"
+    readonly property string journalctl: "journalctl"
+    readonly property string systemdRun: "systemd-run"
     readonly property string loginctl: "loginctl"
     readonly property string hyprctl: "hyprctl"
     readonly property string ip: "ip"

@@ -20,8 +20,9 @@ Item {
     property bool underline: false
     property bool active: true
 
-    // Set by items that drop a BarPopup: a tooltip must not stack on top of the
-    // panel the same click just opened.
+    // A BarPopup, built while popupOpen is set. A tooltip must not stack on top
+    // of it.
+    property Component popup: null
     property bool popupOpen: false
 
     readonly property bool hovered: mouse.containsMouse
@@ -107,7 +108,7 @@ Item {
         }
     }
 
-    MouseArea {
+    WheelArea {
         id: mouse
 
         anchors.fill: parent
@@ -123,13 +124,10 @@ Item {
                 root.middleClicked();
         }
 
-        // A wheel reports 120-unit steps and a touchpad reports pixels, so only
-        // the sign of the delta is meaningful across both.
-        onWheel: event => {
-            const dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
-            if (dy > 0)
+        onStepped: direction => {
+            if (direction > 0)
                 root.scrolledUp();
-            else if (dy < 0)
+            else
                 root.scrolledDown();
         }
     }
@@ -158,7 +156,16 @@ Item {
         Tooltip {
             anchorItem: root
             text: root.tooltip
-            visible: true
         }
+    }
+
+    // An item can go away under its own popup, a media player quitting for one,
+    // and would otherwise come back with it still open.
+    onVisibleChanged: if (!visible)
+        popupOpen = false
+
+    LazyLoader {
+        active: root.popupOpen
+        component: root.popup
     }
 }

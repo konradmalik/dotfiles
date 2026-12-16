@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 import Quickshell.Services.Mpris
 import qs.Common
 import qs.Ui
@@ -55,41 +54,34 @@ BarItem {
         }
     }
 
-    LazyLoader {
-        active: root.popupOpen
+    popup: BarPopup {
+        anchorItem: root
 
-        BarPopup {
-            anchorItem: root
-            visible: true
+        Column {
+            width: Theme.popupWidth
+            spacing: Theme.popupPadding
 
-            onDismissed: root.popupOpen = false
+            // One block per player rather than a picker: every player is
+            // driven where it is, so there is nothing to switch to first.
+            Repeater {
+                model: Players.all
 
-            Column {
-                width: Theme.popupWidth
-                spacing: Theme.popupPadding
+                Column {
+                    id: entry
 
-                // One block per player rather than a picker: every player is
-                // driven where it is, so there is nothing to switch to first.
-                Repeater {
-                    model: Players.all
+                    required property var modelData
+                    required property int index
 
-                    Column {
-                        id: entry
+                    width: parent.width
+                    spacing: 2
 
-                        required property var modelData
-                        required property int index
+                    // Sits between blocks, so the first one goes without.
+                    Divider {
+                        visible: entry.index > 0
+                    }
 
-                        width: parent.width
-                        spacing: 2
-
-                        // Sits between blocks, so the first one goes without.
-                        Divider {
-                            visible: entry.index > 0
-                        }
-
-                        PlayerCard {
-                            player: entry.modelData
-                        }
+                    PlayerCard {
+                        player: entry.modelData
                     }
                 }
             }

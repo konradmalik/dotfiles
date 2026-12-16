@@ -44,20 +44,13 @@ BarItem {
         precision: SystemClock.Minutes
     }
 
-    LazyLoader {
-        active: root.popupOpen
+    popup: BarPopup {
+        anchorItem: root
 
-        BarPopup {
-            anchorItem: root
-            visible: true
+        Calendar {
+            shown: root.shown
 
-            onDismissed: root.popupOpen = false
-
-            Calendar {
-                shown: root.shown
-
-                onStepped: step => root.monthOffset += step
-            }
+            onStepped: step => root.monthOffset += step
         }
     }
 }

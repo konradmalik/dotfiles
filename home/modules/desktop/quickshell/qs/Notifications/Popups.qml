@@ -60,10 +60,30 @@ PanelWindow {
                 // it is acted on; anything negative means "use the default".
                 readonly property int timeout: modelData.expireTimeout < 0 ? Theme.notificationTimeout : modelData.expireTimeout
 
+                function renew() {
+                    if (card.timeout > 0)
+                        expiry.restart();
+                }
+
                 Timer {
+                    id: expiry
+
                     interval: card.timeout
                     running: card.timeout > 0
                     onTriggered: Notifs.dismiss(card.modelData)
+                }
+
+                // An update in place gets its full time on screen again.
+                Connections {
+                    target: card.modelData
+
+                    function onSummaryChanged() {
+                        card.renew();
+                    }
+
+                    function onBodyChanged() {
+                        card.renew();
+                    }
                 }
             }
         }

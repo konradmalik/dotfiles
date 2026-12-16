@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 import qs.Notifications
 import qs.Ui
 
@@ -24,14 +23,7 @@ BarItem {
     onMiddleClicked: Notifs.dnd = !Notifs.dnd
     onScrolledDown: Notifs.dismissOldest()
 
-    LazyLoader {
-        active: root.popupOpen
-
-        Center {
-            anchorItem: root
-            visible: true
-
-            onDismissed: root.popupOpen = false
-        }
+    popup: Center {
+        anchorItem: root
     }
 }

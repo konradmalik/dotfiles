@@ -35,7 +35,7 @@ hl.bind("SUPER + SHIFT + apostrophe", hl.dsp.group.prev())
 
 -- Cycle / swap windows
 hl.bind("SUPER + tab", hl.dsp.window.cycle_next({ next = true }))
-hl.bind("SUPER + SHIFT + tab", hl.dsp.window.cycle_next({ prev = true }))
+hl.bind("SUPER + SHIFT + tab", hl.dsp.window.cycle_next({ next = false }))
 hl.bind("SUPER + CTRL + tab", hl.dsp.window.swap({ next = true }))
 hl.bind("SUPER + CTRL + SHIFT + tab", hl.dsp.window.swap({ prev = true }))
 

@@ -6,3 +6,6 @@ singleton Players 1.0 Players.qml
 singleton Net 1.0 Net.qml
 singleton Shell 1.0 Shell.qml
 singleton Brightness 1.0 Brightness.qml
+singleton Capture 1.0 Capture.qml
+singleton NightLight 1.0 NightLight.qml
+singleton Tailnet 1.0 Tailnet.qml

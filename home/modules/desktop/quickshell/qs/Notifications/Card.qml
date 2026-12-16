@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import qs.Common
+import qs.Ui
 
 Rectangle {
     id: root
@@ -17,7 +18,13 @@ Rectangle {
     readonly property int horizontalPadding: 12
     readonly property int verticalPadding: 10
     readonly property int iconSize: 40
-    readonly property bool hasIcon: notification.image !== "" || notification.appIcon !== ""
+    readonly property string icon: {
+        if (notification.image !== "")
+            return notification.image;
+        // a file url is allowed here too, and is not something a theme can look up
+        return notification.appIcon.startsWith("file:") ? notification.appIcon : Quickshell.iconPath(notification.appIcon, true);
+    }
+    readonly property bool hasIcon: icon !== ""
 
     readonly property color accentColor: {
         if (notification.urgency === NotificationUrgency.Critical)
@@ -41,41 +48,33 @@ Rectangle {
         x: root.horizontalPadding
         y: root.verticalPadding
         width: parent.width - root.horizontalPadding * 2
-        spacing: root.hasIcon ? 12 : 0
+        spacing: 12
 
-        Loader {
+        IconImage {
             anchors.verticalCenter: parent.verticalCenter
-            active: root.hasIcon
-            width: active ? root.iconSize : 0
-            height: active ? root.iconSize : 0
-            sourceComponent: root.notification.image !== "" ? imageIcon : themeIcon
+            visible: root.hasIcon
+            source: root.icon
+            implicitSize: root.iconSize
         }
 
         Column {
             width: parent.width - (root.hasIcon ? root.iconSize + parent.spacing : 0)
             spacing: 2
 
-            Text {
+            PopupText {
                 width: parent.width
                 text: root.notification.summary
-                textFormat: Text.PlainText
-                font.family: Theme.popupFontFamily
-                font.pointSize: Theme.popupFontSize
                 font.weight: Theme.emphasisWeight
-                color: Theme.text
                 elide: Text.ElideRight
             }
 
-            Text {
+            PopupText {
                 width: parent.width
                 visible: root.notification.body !== ""
                 text: root.notification.body
                 // Bodies arrive with the small html subset the spec allows,
                 // which is what StyledText understands.
                 textFormat: Text.StyledText
-                font.family: Theme.popupFontFamily
-                font.pointSize: Theme.popupFontSize
-                color: Theme.text
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
                 elide: Text.ElideRight
@@ -110,15 +109,12 @@ Rectangle {
                         border.color: Theme.border
                         radius: Theme.popupRadius
 
-                        Text {
+                        PopupText {
                             id: actionLabel
 
                             anchors.centerIn: parent
                             text: action.modelData.text
-                            textFormat: Text.PlainText
-                            font.family: Theme.popupFontFamily
                             font.pointSize: Theme.popupFontSize - 1
-                            color: Theme.text
                         }
 
                         MouseArea {
@@ -134,26 +130,6 @@ Rectangle {
                     }
                 }
             }
-        }
-    }
-
-    Component {
-        id: imageIcon
-
-        Image {
-            source: root.notification.image
-            sourceSize.width: root.iconSize
-            sourceSize.height: root.iconSize
-            fillMode: Image.PreserveAspectFit
-        }
-    }
-
-    Component {
-        id: themeIcon
-
-        IconImage {
-            source: Quickshell.iconPath(root.notification.appIcon, true)
-            implicitSize: root.iconSize
         }
     }
 

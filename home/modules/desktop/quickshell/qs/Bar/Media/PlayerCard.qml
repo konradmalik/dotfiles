@@ -34,18 +34,16 @@ Column {
 
     // The app, with the meter hung off the left of its centred name. The
     // padding is reserved on both sides so the name stays centred either way.
-    Text {
+    PopupGlyph {
         id: label
 
         width: parent.width
         leftPadding: meter.width + 6
         rightPadding: leftPadding
         text: [root.appIcon(root.player.identity), root.player.identity].filter(p => p).join(" ")
-        textFormat: Text.PlainText
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         color: root.playing ? Theme.accent : Theme.muted
-        font.family: Theme.fontFamily
         font.pointSize: Theme.popupLabelFontSize
 
         Meter {
@@ -57,28 +55,21 @@ Column {
         }
     }
 
-    Text {
+    PopupText {
         width: parent.width
         text: root.player.trackTitle || "Nothing playing"
-        textFormat: Text.PlainText
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
-        color: Theme.text
-        font.family: Theme.popupFontFamily
-        font.pointSize: Theme.popupFontSize
         font.weight: Theme.emphasisWeight
     }
 
-    Text {
+    PopupText {
         width: parent.width
         visible: text !== ""
         text: root.player.trackArtist ?? ""
-        textFormat: Text.PlainText
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         color: Theme.muted
-        font.family: Theme.popupFontFamily
-        font.pointSize: Theme.popupFontSize
     }
 
     Item {
@@ -111,14 +102,12 @@ Column {
             spacing: 8
             visible: available
 
-            Text {
+            PopupGlyph {
                 id: volumeIcon
 
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.player.volume > 0 ? "󰕾" : "󰖁"
                 color: Theme.muted
-                font.family: Theme.fontFamily
-                font.pointSize: Theme.popupFontSize
             }
 
             Slider {

@@ -18,9 +18,10 @@ Singleton {
     property real lastTotal: -1
 
     function readCpu(text) {
-        const fields = text.split("\n")[0].split(/\s+/).slice(1).map(Number);
+        // The last two columns, guest time, are already counted in user and nice.
+        const fields = text.split("\n")[0].split(/\s+/).slice(1, 9).map(Number);
         const total = fields.reduce((a, b) => a + b, 0);
-        const idle = fields[3] + (fields[4] || 0);
+        const idle = fields[3] + fields[4];
         const busy = total - idle;
 
         if (root.lastTotal >= 0 && total > root.lastTotal)
