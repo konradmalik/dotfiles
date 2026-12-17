@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.Common
 
 // A framed panel hanging centred under a bar item. A real wayland popup,
@@ -10,6 +11,9 @@ PopupWindow {
 
     default property alias content: body.data
     required property Item anchorItem
+    property bool dismissable: false
+
+    signal dismissed
 
     visible: true
     anchor.item: anchorItem
@@ -25,6 +29,22 @@ PopupWindow {
     implicitWidth: frame.implicitWidth
     implicitHeight: frame.implicitHeight
     color: "transparent"
+
+    // Clicking anywhere else closes the popup. The bar is whitelisted next to
+    // the popup itself, so a click on the item that opened this still reaches
+    // it and toggles the popup shut, rather than being swallowed as the click
+    // that clears the grab -- the protocol leaves that delivery to the
+    // compositor. It also means one popup replaces another: starting a second
+    // grab clears the first.
+    //
+    // Declared here rather than in a type that inherits this: from there the
+    // grab never whitelists the popup's own surface, and nothing in it takes
+    // the pointer.
+    HyprlandFocusGrab {
+        windows: [root, root.anchor.window]
+        active: root.dismissable && root.visible
+        onCleared: root.dismissed()
+    }
 
     Rectangle {
         id: frame
