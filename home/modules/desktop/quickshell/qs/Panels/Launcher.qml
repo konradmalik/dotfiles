@@ -9,7 +9,6 @@ Overlay {
     id: root
 
     readonly property alias query: input.text
-    property int selected: 0
 
     readonly property int cardWidth: 620
     readonly property int cardPadding: 16
@@ -17,40 +16,88 @@ Overlay {
     readonly property int iconSize: Math.round(rowHeight * 0.6)
     readonly property int searchHeight: rowHeight + 8
     readonly property int maxRows: 8
-    // Nothing past this is reachable without typing more, and it keeps the
-    // sort on every keystroke off the far end of a full application menu.
-    readonly property int maxResults: 50
+    // Below this a subsequence matches half the menu.
+    readonly property int fuzzyMinLength: 3
 
-    // Split out because it only changes when something is installed or
-    // removed, so the per-keystroke filter below does not redo it.
-    readonly property var entries: DesktopEntries.applications.values.filter(entry => !entry.noDisplay)
+    // Sorted and lowercased here, because this only changes when something is
+    // installed or removed, so a keystroke never sorts the whole menu: the
+    // ranks below are buckets, and each one keeps this order.
+    readonly property var entries: DesktopEntries.applications.values.filter(entry => !entry.noDisplay).map(entry => {
+        const name = entry.name.toLowerCase();
+        return {
+            entry,
+            name,
+            id: entry.id.toLowerCase(),
+            words: name.split(/[\s\-_.]+/),
+            rest: [entry.genericName, entry.comment, entry.id, (entry.command[0] ?? "").split("/").pop(), ...entry.keywords].join(" ").toLowerCase()
+        };
+    }).sort((a, b) => a.name.localeCompare(b.name))
 
     readonly property var results: {
-        const needle = root.query.trim().toLowerCase();
-        const scored = root.entries.map(entry => ({
-                    entry,
-                    rank: root.rank(entry, needle)
-                })).filter(hit => hit.rank >= 0);
-        scored.sort((a, b) => a.rank - b.rank || a.entry.name.localeCompare(b.entry.name));
-        return scored.slice(0, root.maxResults).map(hit => hit.entry);
+        const tokens = root.query.toLowerCase().split(/\s+/).filter(token => token !== "");
+        const needle = tokens.join(" ");
+        const compact = tokens.join("");
+        const buckets = [[], [], [], []];
+        const fuzzy = [];
+        root.entries.forEach((candidate, order) => {
+            const rank = root.rank(candidate, needle, tokens);
+            if (rank >= 0) {
+                buckets[rank].push(candidate.entry);
+                return;
+            }
+            if (compact.length < root.fuzzyMinLength)
+                return;
+            // The id is a fallback for names that do not say what runs, so a
+            // tie goes to the entry whose name actually matched.
+            const score = Math.min(root.fuzzy(candidate.name, compact), root.fuzzy(candidate.id, compact) + 1);
+            if (score < Infinity)
+                fuzzy.push({
+                    entry: candidate.entry,
+                    score,
+                    order
+                });
+        });
+        fuzzy.sort((a, b) => a.score - b.score || a.order - b.order);
+        return [].concat(...buckets, fuzzy.map(hit => hit.entry));
     }
 
-    // A prefix match on the name is what someone typing three letters means;
-    // everything else ranks behind it, and -1 drops out entirely.
-    function rank(entry, needle) {
-        if (needle === "")
-            return 0;
+    // What someone typing a few letters means comes first: the name starting
+    // with them, then every word typed starting a word of the name, then
+    // appearing anywhere in it. Matching only through the description, id or
+    // keywords ranks behind those, and -1 is left to the fuzzy match.
+    function rank(candidate, needle, tokens) {
+        if (tokens.every(token => candidate.name.includes(token))) {
+            if (candidate.name.startsWith(needle))
+                return 0;
+            if (tokens.every(token => candidate.words.some(word => word.startsWith(token))))
+                return 1;
+            return 2;
+        }
 
-        const at = entry.name.toLowerCase().indexOf(needle);
-        if (at >= 0)
-            return at === 0 ? 0 : 1;
+        const haystack = candidate.name + " " + candidate.rest;
+        return tokens.every(token => haystack.includes(token)) ? 3 : -1;
+    }
 
-        const haystack = [entry.genericName, entry.comment, entry.keywords.join(" ")].join(" ").toLowerCase();
-        return haystack.includes(needle) ? 2 : -1;
+    // The letters in order with gaps allowed, as fzf does: Infinity when they
+    // are not there, otherwise lower is better -- every skipped character
+    // costs one, and so does a letter that does not start a word.
+    function fuzzy(text, needle) {
+        let score = 0;
+        let at = -1;
+        for (const letter of needle) {
+            const next = text.indexOf(letter, at + 1);
+            if (next < 0)
+                return Infinity;
+            score += next - at - 1;
+            if (next > 0 && !/[\s\-_.]/.test(text[next - 1]))
+                score += 1;
+            at = next;
+        }
+        return score;
     }
 
     function launch() {
-        const entry = root.results[root.selected];
+        const entry = root.results[list.currentIndex];
         // Nothing matched, so there is nothing to launch and no reason to
         // close: the query is a typo the user still wants to correct.
         if (!entry)
@@ -59,25 +106,16 @@ Overlay {
         Shell.launcherOpen = false;
     }
 
-    function move(delta) {
-        if (root.results.length === 0)
-            return;
-        root.selected = Math.max(0, Math.min(root.results.length - 1, root.selected + delta));
-    }
-
     shown: Shell.launcherOpen
     onDismissed: Shell.launcherOpen = false
     onShownChanged: {
         if (!shown)
             return;
         input.clear();
-        root.selected = 0;
+        list.currentIndex = 0;
         list.positionViewAtBeginning();
         input.forceActiveFocus();
     }
-    // Any new result set -- a keystroke, or an application appearing -- makes
-    // the old selection meaningless, and out of range if the list got shorter.
-    onResultsChanged: root.selected = 0
 
     // The overlay centres what it is given, so this reserves the height of a
     // full list and keeps it: a card that shrank with the results would drag
@@ -89,7 +127,7 @@ Overlay {
         Rectangle {
             anchors.top: parent.top
             width: parent.width
-            height: root.searchHeight + list.height
+            height: root.searchHeight + (root.results.length > 0 ? list.height : root.rowHeight)
             color: Theme.background
             border.width: 1
             border.color: Theme.border
@@ -121,12 +159,23 @@ Overlay {
                     clip: true
                     focus: true
 
-                    Keys.onDownPressed: root.move(1)
-                    Keys.onUpPressed: root.move(-1)
+                    Keys.onDownPressed: list.incrementCurrentIndex()
+                    Keys.onUpPressed: list.decrementCurrentIndex()
                     Keys.onReturnPressed: root.launch()
                     Keys.onEnterPressed: root.launch()
-                    Keys.onTabPressed: root.move(1)
-                    Keys.onBacktabPressed: root.move(-1)
+                    Keys.onTabPressed: list.incrementCurrentIndex()
+                    Keys.onBacktabPressed: list.decrementCurrentIndex()
+                    Keys.onPressed: event => {
+                        if (event.modifiers !== Qt.ControlModifier)
+                            return;
+                        if (event.key === Qt.Key_N)
+                            list.incrementCurrentIndex();
+                        else if (event.key === Qt.Key_P)
+                            list.decrementCurrentIndex();
+                        else
+                            return;
+                        event.accepted = true;
+                    }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -145,24 +194,31 @@ Overlay {
                 }
             }
 
+            PopupText {
+                y: search.height
+                width: parent.width
+                height: root.rowHeight
+                visible: root.results.length === 0
+                leftPadding: root.cardPadding
+                verticalAlignment: Text.AlignVCenter
+                text: "No matches"
+                color: Theme.muted
+            }
+
             ListView {
                 id: list
 
                 y: search.height
                 width: parent.width
                 height: Math.min(root.results.length, root.maxRows) * root.rowHeight
+                // Replacing the model puts the selection and the view back on
+                // the first row by itself, so a new result set needs no reset.
                 model: root.results
-                currentIndex: root.selected
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                highlightMoveDuration: 0
                 // Keeps the keyboard cursor on screen once the list is longer
                 // than the eight rows the popup shows.
                 onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                // A new result set starts at the top. Without this a list left
-                // scrolled down -- by the wheel, which moves no selection --
-                // stays there and hides the row that is actually selected.
-                onModelChanged: positionViewAtBeginning()
 
                 delegate: Rectangle {
                     id: row
@@ -172,7 +228,7 @@ Overlay {
 
                     width: list.width
                     height: root.rowHeight
-                    color: index === root.selected ? Theme.hover : "transparent"
+                    color: row.ListView.isCurrentItem ? Theme.hover : "transparent"
 
                     Row {
                         anchors.fill: parent
@@ -182,7 +238,7 @@ Overlay {
 
                         IconImage {
                             anchors.verticalCenter: parent.verticalCenter
-                            source: Quickshell.iconPath(row.modelData.icon, true)
+                            source: Quickshell.iconPath(row.modelData.icon, "application-x-executable")
                             implicitSize: root.iconSize
                         }
 
@@ -199,7 +255,7 @@ Overlay {
                             PopupText {
                                 width: parent.width
                                 visible: text !== ""
-                                text: row.modelData.genericName
+                                text: row.modelData.genericName || row.modelData.comment
                                 color: Theme.muted
                                 font.pointSize: Theme.popupLabelFontSize
                                 elide: Text.ElideRight
@@ -214,9 +270,9 @@ Overlay {
                         // Plain enter also fires when the list scrolls under a
                         // still pointer, which dragged the selection back under
                         // the mouse on every arrow key.
-                        onPositionChanged: root.selected = row.index
+                        onPositionChanged: list.currentIndex = row.index
                         onClicked: {
-                            root.selected = row.index;
+                            list.currentIndex = row.index;
                             root.launch();
                         }
                     }
