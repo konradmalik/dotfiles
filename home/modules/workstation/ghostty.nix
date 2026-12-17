@@ -25,6 +25,7 @@ in
       gtk-titlebar = false;
       mouse-hide-while-typing = true;
       shell-integration-features = true;
+      window-padding-balance = true;
     };
   }
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
