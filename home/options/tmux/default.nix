@@ -10,9 +10,8 @@ let
   tmux-sessionizer = pkgs.callPackage ./tmux-sessionizer {
     projectsDir = config.xdg.userDirs.projects;
   };
-  tmux-switcher = pkgs.callPackage ./tmux-switcher { };
   baseConfig = pkgs.callPackage ./config.nix {
-    inherit tmux-switcher;
+    inherit tmux-sessionizer;
   };
   themeConfig = import ./theme.nix { inherit config; };
 in
@@ -63,13 +62,8 @@ in
         bindkey -M vicmd '\e[999~' tmux-windowizer
       '';
 
-    programs.git.ignores = [ ".tmux.sh" ];
-
     programs.fzf.tmux.enableShellIntegration = true;
 
-    home.packages = [
-      tmux-switcher
-    ]
-    ++ lib.optional cfg.sessionizer.enable tmux-sessionizer;
+    home.packages = lib.optional cfg.sessionizer.enable tmux-sessionizer;
   };
 }

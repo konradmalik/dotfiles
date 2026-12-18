@@ -1,5 +1,5 @@
 {
-  tmux-switcher,
+  tmux-sessionizer,
 }:
 # sh
 ''
@@ -79,8 +79,8 @@
   # to run its widget (the hex is \e[999~, bound to it in ./default.nix)
   bind-key C-w if-shell -F '#{==:#{pane_current_command},zsh}' 'send-keys -H 1b 5b 39 39 39 7e' 'display-message "windowizer: not at a zsh prompt"'
 
-  # tmux session switcher
-  bind-key C-s run-shell -b "${tmux-switcher}/bin/tmr"
+  # tmux session switcher, over the open sessions only
+  bind-key C-s run-shell -b "${tmux-sessionizer}/bin/tms --sessions"
 
   # toggle last window
   bind-key W last-window
