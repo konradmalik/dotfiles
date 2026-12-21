@@ -9,9 +9,9 @@ bold="${esc}[1m"
 dim="${esc}[2m"
 green="${esc}[32m"
 yellow="${esc}[33m"
-blue="${esc}[34m"
 magenta="${esc}[35m"
 cyan="${esc}[36m"
+white="${esc}[37m"
 
 pretty_path() {
     local path=$1
@@ -22,13 +22,15 @@ pretty_path() {
     fi
 }
 
-# the session the picker was opened from: $TMUX ends with its id, under
-# run-shell as well. fzf's callbacks get it passed as TMS_CURRENT
-current=
+# the session the picker was opened from ($TMUX ends with its id, under
+# run-shell as well) and the one switch-client -l goes back to from there.
+# fzf's callbacks get both passed in TMS_CURRENT and TMS_PREVIOUS
+current='' previous=''
 if [[ -n ${TMS_CURRENT+x} ]]; then
-    current=$TMS_CURRENT
+    current=$TMS_CURRENT previous=$TMS_PREVIOUS
 elif [[ -n $TMUX ]]; then
     current=$(tmux display-message -p -t "\$${TMUX##*,}" '#{session_name}' 2>/dev/null)
+    previous=$(tmux list-clients -t "\$${TMUX##*,}" -F '#{client_last_session}' 2>/dev/null | head -n 1)
 fi
 
 # the session started in a directory, if there is one
@@ -86,17 +88,22 @@ repos() (
 # most recently used first, except the current one (always the most recent),
 # which goes last
 session_entries() {
-    local name path last=
+    local name path marker note entry tail=
     while IFS=$'\t' read -r name path; do
+        case $name in
+        "$current") marker="${bold}${magenta}▶ " note=" (current)" ;;
+        "$previous") marker="${bold}${yellow}◀ " note=" (last)" ;;
+        *) marker="${green}●${reset} ${bold}" note="" ;;
+        esac
+        entry="$name"$'\t'"$path"$'\t'"${marker}${name}${reset}  ${dim}$(pretty_path "$path")${note}${reset}"
         if [[ $name == "$current" ]]; then
-            last="$name"$'\t'"$path"$'\t'"${bold}${magenta}▶ ${name}${reset}  ${dim}$(pretty_path "$path") (current)${reset}"
+            tail=$entry
         else
-            printf '%s\t%s\t%s\n' "$name" "$path" \
-                "${green}●${reset} ${bold}${name}${reset}  ${dim}$(pretty_path "$path")${reset}"
+            printf '%s\n' "$entry"
         fi
     done < <(tmux list-sessions -F $'#{session_last_attached}\t#{session_name}\t#{session_path}' 2>/dev/null |
         sort -t $'\t' -k1,1nr | cut -f2-)
-    [[ -z $last ]] || printf '%s\n' "$last"
+    [[ -z $tail ]] || printf '%s\n' "$tail"
 }
 
 # repos that have no session yet
@@ -116,27 +123,24 @@ entries() {
 }
 
 heading() {
-    printf '%s\n' "${bold}${magenta}▌ $1${reset}"
+    printf '%s\n' "${dim}▌${reset} ${bold}$1${reset}"
 }
 
 preview() {
-    local name=$1 path=$2
+    local name=$1 path=$2 title=$1 status
 
-    heading "SELECTED"
-    if [[ -n $name ]]; then
-        printf '  %s\n' "${bold}${blue}${name}${reset}"
-        printf '  %s\n' "${dim}${path/#"$HOME"/\~}${reset}"
-        if [[ $name == "$current" ]]; then
-            printf '  %s\n' "${bold}${magenta}▶ current session${reset}"
-        else
-            printf '  %s\n' "${green}✔ exists, will switch to it${reset}"
-        fi
+    if [[ -z $name ]]; then
+        title=$(new_session_name "$path")
+        status="${yellow}✚ new"
+    elif [[ $name == "$current" ]]; then
+        status="${bold}${magenta}▶ current session"
+    elif [[ $name == "$previous" ]]; then
+        status="${bold}${yellow}◀ last session, will switch to it"
     else
-        printf '  %s\n' "${bold}${blue}$(new_session_name "$path")${reset}"
-        printf '  %s\n' "${dim}${path/#"$HOME"/\~}${reset}"
-        printf '  %s\n' "${yellow}✚ new${reset}"
+        status="${green}✔ exists, will switch to it"
     fi
-    printf '\n'
+    heading "SELECTED"
+    printf '  %s\n' "${bold}${white}${title}${reset}" "${dim}${path/#"$HOME"/\~}${reset}" "${status}${reset}" ""
 
     local sessions
     sessions=$(tmux list-sessions -F $'#{session_name}\t#{session_windows}\t#{?session_attached,1,}' 2>/dev/null)
@@ -155,6 +159,10 @@ preview() {
             marker="▶"
             color="${bold}${magenta}"
             note=" current"
+        elif [[ $s == "$previous" ]]; then
+            marker="◀"
+            color="${bold}${yellow}"
+            note="${note} last"
         elif [[ $s == "$name" ]]; then
             marker="●"
             color="${bold}${green}"
@@ -229,7 +237,7 @@ if [[ $sessions_only ]] && ! tmux has-session 2>/dev/null; then
 fi
 
 # how fzf calls back into this script
-self=$(printf 'TMS_CURRENT=%q %q ' "$current" "$0")
+self=$(printf 'TMS_CURRENT=%q TMS_PREVIOUS=%q %q ' "$current" "$previous" "$0")
 [[ $sessions_only ]] && self+="--sessions "
 
 # shellcheck disable=SC2016 # $FZF_INFO is expanded by fzf
@@ -241,7 +249,8 @@ selected=$(entries | fzf-tmux -p 80%,80% -- \
     --info-command='printf "\033[2menter open · ctrl-x kill\033[0m  %s" "$FZF_INFO"' \
     --bind="ctrl-x:execute-silent(${self}--kill {1})+reload(${self}--list)" \
     --preview="${self}--preview {1} {2}" \
-    --preview-window="up,60%,border-bottom")
+    --preview-window="up,60%,border-bottom" \
+    --color="border:8,preview-border:8,separator:8")
 
 if [[ -z $selected ]]; then
     # nothing selected
