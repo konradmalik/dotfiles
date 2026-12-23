@@ -6,6 +6,7 @@
     ./server.nix
 
     ../modules/blocky.nix
+    ../modules/caddy.nix
     ../modules/lan.nix
   ];
 
