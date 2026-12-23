@@ -33,7 +33,6 @@ in
 
   services.jellyfin = {
     enable = true;
-    openFirewall = true;
     cacheDir = "/mnt/jellyfin-cache";
   };
   systemd.services.jellyfin.unitConfig.RequiresMountsFor = [ "/mnt" ];
@@ -43,11 +42,7 @@ in
     "/mnt/Seriale" = acl config.services.jellyfin.user;
   };
 
-  services.audiobookshelf = {
-    enable = true;
-    host = "0.0.0.0";
-    openFirewall = true;
-  };
+  services.audiobookshelf.enable = true;
   # library lives on the external disk; don't start against an empty /mnt
   systemd.services.audiobookshelf.unitConfig.RequiresMountsFor = [ "/mnt" ];
   # audiobookshelf writes uploads (and optionally covers/metadata) into the library
