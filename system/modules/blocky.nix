@@ -1,4 +1,7 @@
 { config, lib, ... }:
+let
+  network = import ../../network.nix;
+in
 {
   networking.firewall = {
     allowedTCPPorts = lib.optionals config.services.blocky.enable [
@@ -33,6 +36,14 @@
       # the default logs every query to the journal, i.e. constant writes to the sd card;
       # stats above don't depend on it
       queryLog.type = "none";
+      customDNS.mapping = lib.concatMapAttrs (
+        name: host:
+        lib.listToAttrs (
+          map (n: lib.nameValuePair "${n}.${network.domain}" host.address) (
+            [ name ] ++ builtins.attrNames host.services
+          )
+        )
+      ) network.hosts;
       upstreams = {
         init.strategy = "blocking";
         groups.default = [
