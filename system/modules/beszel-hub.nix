@@ -27,7 +27,6 @@ in
 
   services.beszel.hub = {
     enable = true;
-    host = "0.0.0.0";
     environmentFile = config.sops.secrets."beszel/hub-env".path;
   };
 
@@ -43,6 +42,4 @@ in
       ];
     };
   };
-
-  networking.firewall.allowedTCPPorts = [ config.services.beszel.hub.port ];
 }
