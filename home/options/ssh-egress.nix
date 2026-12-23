@@ -9,6 +9,9 @@ let
     IdentityFile = personalKeys;
   };
   workKeys = cfg.hardwareKeys ++ [ "${config.home.homeDirectory}/.ssh/cerebre" ];
+  network = import ../../network.nix;
+  lanHosts = attrNames network.hosts;
+  lanName = host: "${host}.${network.domain}";
 in
 {
   options.konrad.programs.ssh-egress = {
@@ -64,7 +67,7 @@ in
             HostName = "100.111.137.125";
           };
 
-          "Host framework m4 rpi4-1 rpi4-2 x1c6" = {
+          "Host framework m4 rpi4-1 rpi4-2 x1c6 ${concatMapStringsSep " " lanName lanHosts}" = {
             ForwardAgent = "yes";
             User = "${config.home.username}";
           }
@@ -99,6 +102,11 @@ in
           };
         };
       };
+    }
+    {
+      programs.ssh.settings = listToAttrs (
+        map (host: nameValuePair "Host ${lanName host}" { HostKeyAlias = host; }) lanHosts
+      );
     }
   ]);
 }
