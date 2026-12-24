@@ -47,27 +47,7 @@ in
         includes = [ "config.d/*" ];
         settings = {
 
-          "Host framework" = {
-            HostName = "100.83.43.115";
-          };
-
-          "Host m4" = {
-            HostName = "100.77.207.57";
-          };
-
-          "Host rpi4-1" = {
-            HostName = "100.99.159.110";
-          };
-
-          "Host rpi4-2" = {
-            HostName = "100.78.182.5";
-          };
-
-          "Host x1c6" = {
-            HostName = "100.111.137.125";
-          };
-
-          "Host framework m4 rpi4-1 rpi4-2 x1c6 ${concatMapStringsSep " " lanName lanHosts}" = {
+          "Host ${concatStringsSep " " (attrNames network.tailnet ++ map lanName lanHosts)}" = {
             ForwardAgent = "yes";
             User = "${config.home.username}";
           }
@@ -104,9 +84,9 @@ in
       };
     }
     {
-      programs.ssh.settings = listToAttrs (
-        map (host: nameValuePair "Host ${lanName host}" { HostKeyAlias = host; }) lanHosts
-      );
+      programs.ssh.settings =
+        mapAttrs' (host: ip: nameValuePair "Host ${host}" { HostName = ip; }) network.tailnet
+        // listToAttrs (map (host: nameValuePair "Host ${lanName host}" { HostKeyAlias = host; }) lanHosts);
     }
   ]);
 }

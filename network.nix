@@ -1,5 +1,14 @@
 {
   domain = "home.arpa";
+  tailnetDomain = "ts.home.arpa";
+
+  tailnet = {
+    framework = "100.83.43.115";
+    m4 = "100.77.207.57";
+    rpi4-1 = "100.99.159.110";
+    rpi4-2 = "100.78.182.5";
+    x1c6 = "100.111.137.125";
+  };
 
   wan = {
     address = "192.168.100.254";

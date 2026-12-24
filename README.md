@@ -16,7 +16,8 @@ My NixOS and Nix-Darwin configurations.
   flake `packages`
 - `files` - static assets (wallpapers)
 - `templates` - flake templates
-- `network.nix` - home LAN inventory: subnets, router addresses and static host IPs
+- `network.nix` - home LAN inventory: subnets, router addresses, static host IPs, tailnet IPs and service names
+- `tailscale.md` - reaching home services over tailscale
 - `router` - home network and MikroTik router config, see [router/readme.md](./router/readme.md)
 
 ### Naming
