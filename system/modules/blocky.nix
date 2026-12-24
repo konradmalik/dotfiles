@@ -36,14 +36,20 @@ in
       # the default logs every query to the journal, i.e. constant writes to the sd card;
       # stats above don't depend on it
       queryLog.type = "none";
-      customDNS.mapping = lib.concatMapAttrs (
-        name: host:
-        lib.listToAttrs (
-          map (n: lib.nameValuePair "${n}.${network.domain}" host.address) (
-            [ name ] ++ builtins.attrNames host.services
-          )
-        )
-      ) network.hosts;
+      customDNS.mapping =
+        let
+          qualify = suffix: lib.mapAttrs' (name: lib.nameValuePair "${name}.${suffix}");
+          servicesOf = host: lib.attrNames host.services;
+          lan = lib.concatMapAttrs (
+            name: host: lib.genAttrs ([ name ] ++ servicesOf host) (_: host.address)
+          ) network.hosts;
+          tailnet =
+            network.tailnet
+            // lib.concatMapAttrs (
+              name: host: lib.genAttrs (servicesOf host) (_: network.tailnet.${name})
+            ) network.hosts;
+        in
+        qualify network.domain lan // qualify network.tailnetDomain tailnet;
       upstreams = {
         init.strategy = "blocking";
         groups.default = [
