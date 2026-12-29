@@ -11,7 +11,7 @@ My NixOS and Nix-Darwin configurations.
   and `hardware.nix`/`home.nix`/`disko.nix` where there is one
 - `system` - shared system-level (NixOS/nix-darwin) configuration
 - `home` - shared home-manager configuration
-- `secrets` - sops-encrypted secrets, `system.yaml`, `home.yaml` and `cloud.yaml`
+- `secrets` - sops-encrypted secrets, `system.yaml` and `home.yaml`
 - `cloud` - terraform, one directory per provider
 - `pkgs` - own packages (`fonts`, `scripts`), available as `pkgs.custom.*` in configs and as
   flake `packages`
@@ -462,13 +462,14 @@ m4 also backs up to `onedrive`, restic through rclone, set up once by hand (`hos
 Terraform for the backblaze b2 buckets: restic backups and terraform's own state.
 
 ```bash
-$ cd cloud/backblaze   # direnv loads terraform and the b2 key from sops
+$ cd cloud/backblaze   # direnv loads terraform and the b2 key from bitwarden
+$ bwu && direnv reload # when the vault is locked
 $ terraform init
 $ terraform plan
 ```
 
 The `terraform` b2 key is created by hand, because terraform needs it to log in. To replace it, create a new
-one in the b2 console, then update its id in `cloud/.envrc` and its secret in `secrets/cloud.yaml`.
+one in the b2 console, then update its id and secret in the bitwarden item that `cloud/.envrc` reads.
 
 There is no state locking, so never run two applies at once.
 

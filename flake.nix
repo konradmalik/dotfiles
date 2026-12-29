@@ -155,10 +155,7 @@
             in
             pkgs.mkShellNoCC {
               name = "cloud";
-              packages = [
-                pkgs.sops
-                unfreePkgs.terraform
-              ];
+              packages = [ unfreePkgs.terraform ];
             };
         }
       );

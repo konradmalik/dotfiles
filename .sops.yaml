@@ -23,8 +23,3 @@ creation_rules:
       - age:
           - *admin_konrad
           - *admin_konrad_ssh
-  - path_regex: secrets/cloud\.yaml$
-    key_groups:
-      - age:
-          - *admin_konrad
-          - *admin_konrad_ssh
