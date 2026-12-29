@@ -450,6 +450,10 @@ $ sudo install -d -o konrad -g users -m 700 /mnt/backup/restic
 $ baker-local init
 ```
 
+Scheduled backups report to healthchecks.io as `<host>-<repository>-backup`, which shows when each last
+succeeded and alerts when one fails or goes missing. Checks appear on their first ping with a period of
+1 day, adjust them by hand. `check` and `forget` don't report, their results are only in the logs.
+
 m4 also backs up to `onedrive`, restic through rclone, set up once by hand (`hosts/m4/home.nix`).
 
 ## Credits

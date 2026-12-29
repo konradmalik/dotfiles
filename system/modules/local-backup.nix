@@ -52,7 +52,6 @@ in
             monthly = 24;
             yearly = 5;
           };
-          maxSnapshotAgeDays = lib.mkDefault 7;
         };
       };
   };

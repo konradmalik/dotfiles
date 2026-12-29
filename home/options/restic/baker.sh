@@ -4,12 +4,11 @@
 # the baker-<name> wrapper that default.nix generates for each repository:
 #
 #   RESTIC_REPOSITORY, RESTIC_PASSWORD_FILE   plus whatever the backend needs
-#   BAKER_NAME                                repository name, for notifications
+#   BAKER_NAME                                repository name, for healthchecks
 #   BAKER_INCLUDE_FILE, BAKER_EXCLUDE_FILE    one path or pattern per line
 #   BAKER_KEEP                                forget flags, "--keep-daily 7 ..."
-#   BAKER_MAX_AGE_DAYS                        watchdog threshold, unset disables it
 #   BAKER_MOUNT_POINT                         where the repository's disk mounts, if any
-#   BAKER_NTFY_TOKEN_FILE, BAKER_NTFY_TOPIC_FILE
+#   BAKER_PING_URL, BAKER_PING_KEY_FILE       healthchecks endpoint and project ping key
 set -uo pipefail
 
 usage() {
@@ -19,8 +18,7 @@ usage() {
     echo "  backup          back up the configured paths"
     echo "  forget [args]   apply the retention policy, pass --prune to also free the space"
     echo "  check [args]    verify the repository"
-    echo "  watchdog        fail when this host's newest snapshot is too old"
-    echo "  run <command>   (used in systemd/launchd units) run one of the above as a scheduled job: log it, notify on failure"
+    echo "  run <command>   (used in systemd/launchd units) run one of the above as a scheduled job: log it, report backups to healthchecks"
     echo
     echo "anything else is passed to restic as is, e.g. snapshots, init or unlock."
 }
@@ -77,49 +75,6 @@ check() {
     restic check "$@"
 }
 
-watchdog() {
-    local max_days="${BAKER_MAX_AGE_DAYS:?the watchdog is disabled for this repository}"
-    local host snapshots latest age pretty
-    host="$(uname -n)"
-
-    if ! snapshots="$(restic snapshots --latest 1 --host "$host" --json)"; then
-        echo "could not read the repository"
-        return 10
-    fi
-
-    latest="$(jq -r '.[0].time // empty' <<<"$snapshots")"
-    if [[ -z $latest ]]; then
-        echo "the repository holds no snapshot at all for host $host"
-        return 90
-    fi
-
-    age=$(($(date +%s) - $(date -d "$latest" +%s)))
-    pretty="$((age / 86400))d $((age % 86400 / 3600))h"
-    echo "newest snapshot for $host is $pretty old, taken at $latest"
-
-    if ((age > max_days * 86400)); then
-        echo "that is more than the allowed ${max_days}d"
-        return 90
-    fi
-}
-
-# restic's documented exit codes, because a bare "exit 11" gives no clue that
-# the repository was simply locked by another host
-reason() {
-    case "$1" in
-    1) echo "command failed" ;;
-    2) echo "go runtime error" ;;
-    3) echo "some source data could not be read" ;;
-    10) echo "repository does not exist" ;;
-    11) echo "failed to lock the repository" ;;
-    12) echo "wrong password" ;;
-    130) echo "interrupted" ;;
-    # baker's own, not restic's
-    90) echo "backups have stopped" ;;
-    *) echo "unknown error" ;;
-    esac
-}
-
 # Changes whenever the machine sleeps: the time of the last wake on darwin, the
 # number of suspends so far on linux. Nothing holds off a closed lid, and
 # restic suspended for longer than its 30 minute lock timeout aborts on wake
@@ -128,63 +83,44 @@ sleep_mark() {
     /usr/sbin/sysctl -n kern.waketime 2>/dev/null || cat /sys/power/suspend_stats/success 2>/dev/null
 }
 
-notify() {
-    ntfy-send \
-        --token-file "$BAKER_NTFY_TOKEN_FILE" \
-        --topic-file "$BAKER_NTFY_TOPIC_FILE" \
-        --priority "$1" \
-        --tags "$2" \
-        --title "baker: $BAKER_NAME $3"
+report() {
+    # restic ends with its own summary, so the body is simply the tail of the
+    # log, minus progress and blank line noise
+    grep -vE '^(\[|$)' | tail -n 15 |
+        curl --fail --silent --show-error --max-time 10 --retry 5 --output /dev/null --data-binary @- \
+            "$BAKER_PING_URL/$(<"$BAKER_PING_KEY_FILE")/$(uname -n)-$BAKER_NAME-backup/$1?create=1"
 }
 
-# Only failures are notified: backups run every hour on every machine, so
-# success pings would only bury the ones that mean something.
 run() {
     local job="${1:?usage: run <command>}"
 
     # A local repository sits on a disk that is not always attached, and there
-    # is nothing to report while it is away. The watchdog still runs and fails
-    # on its first run without the disk, whatever BAKER_MAX_AGE_DAYS says.
-    if [[ $job != watchdog && $RESTIC_REPOSITORY == /* && ! -e $RESTIC_REPOSITORY/config ]]; then
+    # is nothing to report while it is away.
+    if [[ $RESTIC_REPOSITORY == /* && ! -e $RESTIC_REPOSITORY/config ]]; then
         echo "$RESTIC_REPOSITORY is not available, skipping"
         return 0
     fi
 
-    local log start mark code elapsed head prio tag
+    local log mark code
     log="$(mktemp)"
     # shellcheck disable=SC2064 # expand now, the variable is local
     trap "rm -f '$log'" EXIT
 
     echo "=== $* started $(date)"
-    start="$SECONDS"
     mark="$(sleep_mark)"
     if main "$@" 2>&1 | tee "$log"; then code=0; else code="${PIPESTATUS[0]}"; fi
-    elapsed=$((SECONDS - start))
-    elapsed="$(printf '%dh%02dm%02ds' $((elapsed / 3600)) $((elapsed % 3600 / 60)) $((elapsed % 60)))"
     echo "=== $* finished with exit code $code $(date)"
 
-    # A run cut short by sleep is not worth a notification: the next one cleans
-    # up the stale lock and reuses the data already uploaded, and the watchdog
-    # still catches backups that stop.
-    if ((code != 0)) && [[ $(sleep_mark) != "$mark" ]]; then
-        echo "=== the machine slept during the run, not notifying"
-    elif ((code != 0)); then
-        # a backup that could not read some files still wrote a snapshot, so
-        # that is a warning rather than a failure
-        if ((code == 3)); then
-            head="warnings in $elapsed: $(reason "$code")"
-            prio=default
-            tag=warning
+    # A run cut short by sleep is not worth an alert: the next one cleans up the
+    # stale lock and reuses the data already uploaded. It is only logged, so the
+    # check still goes down if no run succeeds in time.
+    if [[ $job == backup ]]; then
+        if ((code != 0)) && [[ $(sleep_mark) != "$mark" ]]; then
+            echo "=== the machine slept during the run, not reporting a failure"
+            report log <"$log"
         else
-            head="failed in $elapsed: $(reason "$code") (exit $code)"
-            prio=high
-            tag=x
+            report "$code" <"$log"
         fi
-
-        # every restic command ends with its own summary, so the body is simply
-        # the tail of the log, minus progress and blank line noise
-        printf '%s\n\n%s\n' "$head" "$(grep -vE '^(\[|$)' "$log" | tail -n 15)" |
-            notify "$prio" "$tag" "$job"
     fi
 
     return "$code"
@@ -194,7 +130,7 @@ main() {
     local cmd="${1-}"
     shift || true
     case "$cmd" in
-    backup | forget | check | watchdog | run) "$cmd" "$@" ;;
+    backup | forget | check | run) "$cmd" "$@" ;;
     "" | help | -h | --help) usage ;;
     *) restic "$cmd" "$@" ;;
     esac

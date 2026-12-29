@@ -69,17 +69,6 @@ let
         default = 4;
         description = "hour at which the weekly check (saturday) and prune (sunday) run";
       };
-
-      maxSnapshotAgeDays = mkOption {
-        type = types.nullOr types.int;
-        default = 3;
-        description = ''
-          How old this host's newest snapshot may get before the daily watchdog
-          complains, null disables the watchdog. Nothing checks anything while the
-          machine is off, so this only fires on a machine that is running but has
-          stopped producing snapshots.
-        '';
-      };
     };
 
     # mkDefault per entry, so a host overriding one of them keeps the rest
@@ -99,11 +88,10 @@ let
       with pkgs;
       [
         coreutils
+        curl
         gnugrep
-        jq
         rclone
         restic
-        custom.scripts.ntfy-send
       ]
       ++ lib.optional pkgs.stdenv.hostPlatform.isLinux util-linux;
     # baker.sh sets its own options, errexit deliberately not among them
@@ -124,14 +112,11 @@ let
         BAKER_INCLUDE_FILE = pkgs.writeText "baker-${name}-includes" (lib.concatLines repo.includes);
         BAKER_EXCLUDE_FILE = excludeFile;
         BAKER_KEEP = toString (lib.mapAttrsToList (k: v: "--keep-${k} ${toString v}") repo.retention);
-        BAKER_NTFY_TOKEN_FILE = cfg.ntfy.tokenFile;
-        BAKER_NTFY_TOPIC_FILE = cfg.ntfy.topicFile;
+        BAKER_PING_URL = cfg.healthchecks.url;
+        BAKER_PING_KEY_FILE = cfg.healthchecks.pingKeyFile;
       }
       // lib.optionalAttrs (repo.mountPoint != null) {
         BAKER_MOUNT_POINT = repo.mountPoint;
-      }
-      // lib.optionalAttrs (repo.maxSnapshotAgeDays != null) {
-        BAKER_MAX_AGE_DAYS = toString repo.maxSnapshotAgeDays;
       }
       // repo.environment;
     in
@@ -175,12 +160,6 @@ let
       Hour = repo.maintenanceHour;
       Minute = 30;
     }
-    // lib.optionalAttrs (repo.maxSnapshotAgeDays != null) (
-      job [ "watchdog" ] {
-        Hour = 12;
-        Minute = 20;
-      }
-    )
   ) cfg.repositories;
 
   onCalendar =
@@ -232,14 +211,15 @@ in
       description = "file holding the password, shared by all repositories";
     };
 
-    ntfy = {
-      tokenFile = mkOption {
+    healthchecks = {
+      url = mkOption {
         type = types.str;
-        description = "file holding the ntfy access token for failure notifications";
+        default = "https://hc-ping.com";
+        description = "healthchecks ping endpoint scheduled backups report to";
       };
-      topicFile = mkOption {
+      pingKeyFile = mkOption {
         type = types.str;
-        description = "file holding the ntfy topic for failure notifications";
+        description = "file holding the project's ping key, checks are created on their first ping";
       };
     };
   };

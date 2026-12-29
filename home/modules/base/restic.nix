@@ -7,10 +7,7 @@ in
   config = lib.mkIf config.konrad.programs.restic.enable {
     konrad.programs.restic = {
       passwordFile = secrets."restic/password".path;
-      ntfy = {
-        tokenFile = secrets."ntfy/token".path;
-        topicFile = secrets."ntfy/topic".path;
-      };
+      healthchecks.pingKeyFile = secrets."healthchecks/ping_key".path;
 
       repositories.b2 = {
         # backblaze through its s3-compatible api, because the native b2 backend
@@ -21,16 +18,10 @@ in
       };
     };
 
-    sops.secrets =
-      let
-        # shared with the system-level ntfy service
-        sopsFile = ../../../secrets/system.yaml;
-      in
-      {
-        "restic/password" = { };
-        "restic/b2_application_key" = { };
-        "ntfy/token" = { inherit sopsFile; };
-        "ntfy/topic" = { inherit sopsFile; };
-      };
+    sops.secrets = {
+      "restic/password" = { };
+      "restic/b2_application_key" = { };
+      "healthchecks/ping_key" = { };
+    };
   };
 }

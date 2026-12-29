@@ -1,4 +1,9 @@
-{ lib, modulesPath, ... }:
+{
+  config,
+  lib,
+  modulesPath,
+  ...
+}:
 {
   imports = [
     ./nixos.nix
@@ -10,12 +15,17 @@
 
   konrad.services = {
     autoupgrade.enable = true;
-    healthcheck.enable = lib.mkDefault true;
+    healthcheck = {
+      enable = lib.mkDefault true;
+      urlFile = config.sops.secrets.healthcheck.path;
+    };
     syncthing = {
       enable = true;
       bidirectional = false;
     };
   };
+
+  sops.secrets.healthcheck.key = "healthchecks/${config.networking.hostName}";
 
   # servers mostly fetch from caches and build little, so build inputs aren't worth
   # their space; anything gc'd is fetched again on the next build
