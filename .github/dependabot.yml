@@ -10,13 +10,13 @@ updates:
     assignees:
       - "konradmalik"
 
-  - package-ecosystem: "terraform"
+  - package-ecosystem: "opentofu"
     directories:
       - "/cloud/*"
     schedule:
       interval: "weekly"
     groups:
-      terraform:
+      opentofu:
         patterns:
           - "*"
     assignees:

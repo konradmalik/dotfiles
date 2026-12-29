@@ -30,7 +30,7 @@ jobs:
       - name: Shell build
         run: nix build .#devShells.x86_64-linux.default
 
-  terraform:
+  opentofu:
     runs-on: ubuntu-26.04
     needs:
       - flake-check
@@ -39,13 +39,11 @@ jobs:
       - uses: ./.github/actions/setup-nix
         with:
           cachix-auth-token: "${{ secrets.CACHIX_AUTH_TOKEN }}"
-      - name: Terraform fmt
-        run: nix develop .#cloud --command terraform fmt -check -recursive cloud
-      - name: Terraform validate
+      - name: OpenTofu validate
         run: |
           for d in cloud/*/; do
-            nix develop .#cloud --command terraform -chdir="$d" init -backend=false -input=false
-            nix develop .#cloud --command terraform -chdir="$d" validate
+            nix develop .#cloud --command tofu -chdir="$d" init -backend=false -input=false
+            nix develop .#cloud --command tofu -chdir="$d" validate
           done
 
   build-nixos:

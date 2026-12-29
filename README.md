@@ -12,7 +12,7 @@ My NixOS and Nix-Darwin configurations.
 - `system` - shared system-level (NixOS/nix-darwin) configuration
 - `home` - shared home-manager configuration
 - `secrets` - sops-encrypted secrets, `system.yaml` and `home.yaml`
-- `cloud` - terraform, one directory per provider
+- `cloud` - opentofu, one directory per provider
 - `pkgs` - own packages (`fonts`, `scripts`), available as `pkgs.custom.*` in configs and as
   flake `packages`
 - `files` - static assets (wallpapers)
@@ -459,16 +459,16 @@ m4 also backs up to `onedrive`, restic through rclone, set up once by hand (`hos
 
 ## Cloud
 
-Terraform for the backblaze b2 buckets: restic backups and terraform's own state.
+OpenTofu for the backblaze b2 buckets: restic backups and opentofu's own state.
 
 ```bash
-$ cd cloud/backblaze   # direnv loads terraform and the b2 key from bitwarden
+$ cd cloud/backblaze   # direnv loads tofu and the b2 key from bitwarden
 $ bwu && direnv reload # when the vault is locked
-$ terraform init
-$ terraform plan
+$ tofu init
+$ tofu plan
 ```
 
-The `terraform` b2 key is created by hand, because terraform needs it to log in. To replace it, create a new
+The `terraform` b2 key is created by hand, because opentofu needs it to log in. To replace it, create a new
 one in the b2 console, then update its id and secret in the bitwarden item that `cloud/.envrc` reads.
 
 There is no state locking, so never run two applies at once.

@@ -146,17 +146,10 @@
             ];
           };
 
-          cloud =
-            let
-              unfreePkgs = import inputs.nixpkgs {
-                inherit (pkgs.stdenvNoCC.hostPlatform) system;
-                config.allowUnfreePredicate = pkg: pkgs.lib.getName pkg == "terraform";
-              };
-            in
-            pkgs.mkShellNoCC {
-              name = "cloud";
-              packages = [ unfreePkgs.terraform ];
-            };
+          cloud = pkgs.mkShellNoCC {
+            name = "cloud";
+            packages = [ pkgs.opentofu ];
+          };
         }
       );
 

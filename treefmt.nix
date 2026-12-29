@@ -10,6 +10,10 @@ in
   programs = {
     nixfmt.enable = true;
     stylua.enable = true;
+    terraform = {
+      enable = true;
+      package = pkgs.opentofu;
+    };
     prettier = {
       enable = true;
       includes = [
