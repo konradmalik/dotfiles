@@ -77,13 +77,6 @@ scriptsToAttr [
     file = ./line.sh;
   }
   {
-    file = ./ntfy-send.sh;
-    deps = with pkgs; [
-      curl
-      inetutils
-    ];
-  }
-  {
     file = ./populate-repos.sh;
     deps = with pkgs; [
       gh
