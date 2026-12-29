@@ -30,6 +30,24 @@ jobs:
       - name: Shell build
         run: nix build .#devShells.x86_64-linux.default
 
+  terraform:
+    runs-on: ubuntu-26.04
+    needs:
+      - flake-check
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-nix
+        with:
+          cachix-auth-token: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+      - name: Terraform fmt
+        run: nix develop .#cloud --command terraform fmt -check -recursive cloud
+      - name: Terraform validate
+        run: |
+          for d in cloud/*/; do
+            nix develop .#cloud --command terraform -chdir="$d" init -backend=false -input=false
+            nix develop .#cloud --command terraform -chdir="$d" validate
+          done
+
   build-nixos:
     strategy:
       fail-fast: false

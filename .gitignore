@@ -14,3 +14,7 @@ outputs
 
 # router script with its CHANGE-ME secrets filled in
 /ax2.rsc
+
+# terraform
+.terraform
+terraform.tfstate*

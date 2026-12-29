@@ -11,7 +11,8 @@ My NixOS and Nix-Darwin configurations.
   and `hardware.nix`/`home.nix`/`disko.nix` where there is one
 - `system` - shared system-level (NixOS/nix-darwin) configuration
 - `home` - shared home-manager configuration
-- `secrets` - sops-encrypted secrets, `system.yaml` and `home.yaml`
+- `secrets` - sops-encrypted secrets, `system.yaml`, `home.yaml` and `cloud.yaml`
+- `cloud` - terraform, one directory per provider
 - `pkgs` - own packages (`fonts`, `scripts`), available as `pkgs.custom.*` in configs and as
   flake `packages`
 - `files` - static assets (wallpapers)
@@ -455,6 +456,21 @@ succeeded and alerts when one fails or goes missing. Checks appear on their firs
 1 day, adjust them by hand. `check` and `forget` don't report, their results are only in the logs.
 
 m4 also backs up to `onedrive`, restic through rclone, set up once by hand (`hosts/m4/home.nix`).
+
+## Cloud
+
+Terraform for the backblaze b2 buckets: restic backups and terraform's own state.
+
+```bash
+$ cd cloud/backblaze   # direnv loads terraform and the b2 key from sops
+$ terraform init
+$ terraform plan
+```
+
+The `terraform` b2 key is created by hand, because terraform needs it to log in. To replace it, create a new
+one in the b2 console, then update its id in `cloud/.envrc` and its secret in `secrets/cloud.yaml`.
+
+There is no state locking, so never run two applies at once.
 
 ## Credits
 

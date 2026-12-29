@@ -10,6 +10,18 @@ updates:
     assignees:
       - "konradmalik"
 
+  - package-ecosystem: "terraform"
+    directories:
+      - "/cloud/*"
+    schedule:
+      interval: "weekly"
+    groups:
+      terraform:
+        patterns:
+          - "*"
+    assignees:
+      - "konradmalik"
+
   - package-ecosystem: "nix"
     directory: "/"
     cooldown:
