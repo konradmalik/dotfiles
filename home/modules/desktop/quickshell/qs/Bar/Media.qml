@@ -19,7 +19,7 @@ BarItem {
     // What the player is doing.
     function stateIcon(candidate) {
         if (candidate?.playbackState === MprisPlaybackState.Playing)
-            return "";
+            return "󰺢";
         if (candidate?.playbackState === MprisPlaybackState.Paused)
             return "";
         return "";
