@@ -31,6 +31,7 @@ BarItem {
     }
 
     active: player !== null
+    layoutDirection: Qt.RightToLeft
     text: root.stateIcon(root.player)
     // Every player, not just the one the icon is reporting, so the hover
     // answers "what else is going?" without opening anything.
@@ -41,6 +42,12 @@ BarItem {
         player.next()
     onScrolledDown: if (player?.canGoPrevious)
         player.previous()
+
+    Cover {
+        anchors.verticalCenter: parent.verticalCenter
+        player: root.player
+        size: Math.round(Theme.fontSize * 2)
+    }
 
     component Divider: Item {
         width: parent.width

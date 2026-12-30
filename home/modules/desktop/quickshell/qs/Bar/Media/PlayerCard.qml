@@ -14,62 +14,59 @@ Column {
 
     readonly property bool playing: player.playbackState === MprisPlaybackState.Playing
 
-    readonly property var appIcons: ({
-            spotify: "",
-            firefox: "",
-            discord: "󰙯",
-            mpv: ""
-        })
-
-    function appIcon(identity) {
-        const name = (identity ?? "").toLowerCase();
-        for (const key in root.appIcons)
-            if (name.includes(key))
-                return root.appIcons[key];
-        return "";
-    }
-
     width: parent.width
     spacing: 2
 
-    // The app, with the meter hung off the left of its centred name. The
-    // padding is reserved on both sides so the name stays centred either way.
-    PopupGlyph {
-        id: label
-
+    Row {
         width: parent.width
-        leftPadding: meter.width + 6
-        rightPadding: leftPadding
-        text: [root.appIcon(root.player.identity), root.player.identity].filter(p => p).join(" ")
-        horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideRight
-        color: root.playing ? Theme.accent : Theme.muted
-        font.pointSize: Theme.popupLabelFontSize
+        spacing: 10
 
-        Meter {
-            id: meter
+        Cover {
+            id: cover
 
-            x: (label.width - label.contentWidth) / 2 - width - 6
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.playing
+            player: root.player
+            size: 64
         }
-    }
 
-    PopupText {
-        width: parent.width
-        text: root.player.trackTitle || "Nothing playing"
-        horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideRight
-        font.weight: Theme.emphasisWeight
-    }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - cover.width - parent.spacing
+            spacing: 2
 
-    PopupText {
-        width: parent.width
-        visible: text !== ""
-        text: root.player.trackArtist ?? ""
-        horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideRight
-        color: Theme.muted
+            PopupGlyph {
+                id: label
+
+                width: parent.width
+                rightPadding: meter.width + 6
+                text: root.player.identity
+                elide: Text.ElideRight
+                color: root.playing ? Theme.accent : Theme.muted
+                font.pointSize: Theme.popupLabelFontSize
+
+                Meter {
+                    id: meter
+
+                    x: label.contentWidth + 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.playing
+                }
+            }
+
+            PopupText {
+                width: parent.width
+                text: root.player.trackTitle || "Nothing playing"
+                elide: Text.ElideRight
+                font.weight: Theme.emphasisWeight
+            }
+
+            PopupText {
+                width: parent.width
+                visible: text !== ""
+                text: root.player.trackArtist ?? ""
+                elide: Text.ElideRight
+                color: Theme.muted
+            }
+        }
     }
 
     Item {

@@ -7,6 +7,7 @@ Item {
     id: root
 
     default property alias content: row.data
+    property alias layoutDirection: row.layoutDirection
 
     property string text: ""
     property string tooltip: ""
