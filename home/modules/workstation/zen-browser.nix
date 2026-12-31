@@ -24,7 +24,7 @@ in
         "browser.search.suggest.enabled" = true;
         "browser.search.suggest.enabled.private" = true;
         "browser.translations.neverTranslateLanguages" = "pl";
-        "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled" = true;
+        "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled" = false;
         "zen.glance.activation-method" = "alt";
         "zen.library.media.enabled" = true;
         "zen.pinned-tab-manager.close-shortcut-behavior" = "reset-switch";
