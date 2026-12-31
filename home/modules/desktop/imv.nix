@@ -1,7 +1,7 @@
 { lib, ... }:
 let
   # formats the nixpkgs imv build has a backend for: libjpeg, libjxl, libpng,
-  # libtiff, librsvg, libheif, libnsgif, libnsbmp, libwebp
+  # libtiff, librsvg, libheif, libnsgif, libnsbmp, libwebp, qoi
   mimeTypes = [
     "image/avif"
     "image/bmp"
@@ -11,6 +11,7 @@ let
     "image/jpeg"
     "image/jxl"
     "image/png"
+    "image/qoi"
     "image/svg+xml"
     "image/tiff"
     "image/webp"
