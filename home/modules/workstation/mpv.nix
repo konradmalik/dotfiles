@@ -1,6 +1,9 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
-  ytdlFormat = height: "bestvideo[height<=?${toString height}]+bestaudio/best";
+  cfg = config.konrad.programs.mpv;
+
+  codecFilter = lib.optionalString (!cfg.av1) "[vcodec!*=?av01]";
+  ytdlFormat = height: "bestvideo[height<=?${toString height}]${codecFilter}+bestaudio/best";
 
   # mpv --profile=720p, and so on
   heightProfiles = lib.listToAttrs (
@@ -146,46 +149,60 @@ let
   ];
 in
 {
-  xdg.mimeApps.defaultApplications = lib.genAttrs mimeTypes (_: [ "mpv.desktop" ]);
-
-  programs.mpv = {
-    enable = true;
-    config = {
-      hwdec = "auto-safe";
-      loop-playlist = "inf";
-      # mpv builtin profile for cheap playback
-      profile = lib.mkDefault "fast";
-      sub-auto = "fuzzy";
-      sub-bold = "yes";
-      video-sync = "display-resample";
-      # a profile cannot set this: 'profile=' applies where it appears in the
-      # config, and home-manager writes the options sorted, so 'ytdl-format'
-      # always lands after it
-      ytdl-format = ytdlFormat 1080;
+  options.konrad.programs.mpv = {
+    maxHeight = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 1080;
+      description = "Tallest video to stream by default. The height profiles override it.";
     };
-    profiles = heightProfiles // {
-      "hq" = {
-        # 'scale' comes from high-quality, 'cscale' does not
-        profile = "high-quality";
-        cscale = "ewa_lanczossharp";
-        interpolation = true;
-        tscale = "oversample";
+
+    av1 = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether to stream av1. Disable on hosts that cannot decode it in hardware.";
+    };
+  };
+
+  config = {
+    xdg.mimeApps.defaultApplications = lib.genAttrs mimeTypes (_: [ "mpv.desktop" ]);
+
+    programs.mpv = {
+      enable = true;
+      config = {
+        hwdec = "auto-safe";
+        loop-playlist = "inf";
+        sub-auto = "fuzzy";
+        sub-bold = "yes";
+        video-sync = "display-resample";
+        # a profile cannot set this: 'profile=' applies where it appears in the
+        # config, and home-manager writes the options sorted, so 'ytdl-format'
+        # always lands after it
+        ytdl-format = ytdlFormat cfg.maxHeight;
       };
-      "4k" = {
-        profile = "2160p";
-      };
-      # whatever the source has, no cap
-      "best" = {
-        ytdl-format = "bestvideo+bestaudio/best";
-      };
-      # no window, useful for music links
-      "audio" = {
-        ytdl-format = "bestaudio/best";
-        video = false;
-      };
-      # for hosts without hardware av1 decoding
-      "no-av1" = {
-        ytdl-format = "bestvideo[vcodec!*=av01]+bestaudio/best";
+      profiles = heightProfiles // {
+        "hq" = {
+          profile = "high-quality";
+          correct-downscaling = true;
+          dither = "fruit";
+          dscale = "hermite";
+          hdr-compute-peak = "auto";
+          linear-downscaling = true;
+          sigmoid-upscaling = true;
+          interpolation = true;
+          tscale = "oversample";
+        };
+        "4k" = {
+          profile = "2160p";
+        };
+        # whatever the source has, no cap
+        "best" = {
+          ytdl-format = "bestvideo${codecFilter}+bestaudio/best";
+        };
+        # no window, useful for music links
+        "audio" = {
+          ytdl-format = "bestaudio/best";
+          video = false;
+        };
       };
     };
   };

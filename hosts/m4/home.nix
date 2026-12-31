@@ -7,6 +7,8 @@
   # token expired (unused for 90 days): rclone config reconnect onedrive:
   home.packages = [ pkgs.rclone ];
 
+  konrad.programs.mpv.maxHeight = 1440;
+
   konrad.programs.restic.repositories.onedrive = {
     repository = "rclone:onedrive:restic";
     environment = {
