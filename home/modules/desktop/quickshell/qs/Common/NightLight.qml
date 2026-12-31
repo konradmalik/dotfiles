@@ -11,11 +11,17 @@ Singleton {
 
     property string unitState: "inactive"
     property string filterState: "unknown"
+    property int temperature: 0
 
     readonly property string status: unitState === "active" && filterState !== "unknown" ? filterState : unitState
 
     function toggle() {
-        toggleProc.command = [Env.systemctl, "--user", root.unitState === "active" ? "stop" : "start", "hyprsunset"];
+        if (root.unitState !== "active")
+            toggleProc.command = [Env.systemctl, "--user", "start", "hyprsunset"];
+        else if (root.filterState === "filtered")
+            toggleProc.command = [Env.hyprctl, "hyprsunset", "identity", "true"];
+        else
+            toggleProc.command = [Env.hyprctl, "hyprsunset", "temperature", String(Env.nightTemperature)];
         toggleProc.running = true;
     }
 
@@ -48,11 +54,14 @@ Singleton {
     Process {
         id: filter
 
-        command: [Env.hyprctl, "hyprsunset", "identity", "get"]
+        // Never ask for "profile" here: hyprsunset re-applies its matrix and logs
+        // when it answers that one, and the log watch below would loop on it.
+        command: ["/bin/sh", "-c", '"$0" hyprsunset identity get; "$0" hyprsunset temperature', Env.hyprctl]
         stdout: StdioCollector {
             onStreamFinished: {
-                const reply = this.text.trim();
-                root.filterState = reply === "false" ? "filtered" : reply === "true" ? "identity" : "unknown";
+                const [identity, kelvin] = this.text.trim().split(/\s+/);
+                root.temperature = Number(kelvin) || 0;
+                root.filterState = identity === "false" ? "filtered" : identity === "true" ? "identity" : "unknown";
             }
         }
     }

@@ -12,12 +12,13 @@ BarItem {
         })
 
     text: icons[NightLight.status] ?? icons.failed
+    color: NightLight.status === "filtered" ? Theme.accentAlt : Theme.text
     tooltip: {
         switch (NightLight.status) {
         case "filtered":
-            return "blue light filter on";
+            return "Night light on, " + NightLight.temperature + "K";
         case "identity":
-            return "blue light filter off (hyprsunset idle)";
+            return "Night light off";
         default:
             return "hyprsunset is " + NightLight.unitState;
         }

@@ -38,6 +38,8 @@ Singleton {
     readonly property bool hasPowerProfiles: true
     readonly property bool hasMonitorProfiles: true
 
+    readonly property int nightTemperature: 4000
+
     readonly property bool watchFiles: true
 
     readonly property string distro: "NixOS"

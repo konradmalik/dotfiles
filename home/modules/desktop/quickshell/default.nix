@@ -10,6 +10,10 @@ let
   isLaptop = osConfig.services.upower.enable;
   monitors = config.konrad.hyprland.monitors;
 
+  nightTemperature = lib.foldl' lib.min 6000 (
+    lib.catAttrs "temperature" config.services.hyprsunset.settings.profile
+  );
+
   colors = config.lib.stylix.colors.withHashtag;
   fonts = config.stylix.fonts;
 
@@ -142,6 +146,8 @@ let
             readonly property bool hasTailscale: ${qmlBool osConfig.services.tailscale.enable}
             readonly property bool hasPowerProfiles: ${qmlBool osConfig.services.tlp.pd.enable}
             readonly property bool hasMonitorProfiles: ${qmlBool monitors.enable}
+
+            readonly property int nightTemperature: ${toString nightTemperature}
 
             readonly property bool watchFiles: false
 
