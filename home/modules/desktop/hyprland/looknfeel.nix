@@ -1,4 +1,6 @@
 {
+  wayland.windowManager.hyprland.extraLuaFiles.animations = builtins.readFile ./animations.lua;
+
   wayland.windowManager.hyprland.settings.config = {
     general = {
       gaps_in = 5;
@@ -13,11 +15,11 @@
 
     decoration = {
       rounding = 4;
-      shadow.enabled = false;
-      blur.enabled = false;
+      shadow.enabled = true;
+      blur.enabled = true;
     };
 
-    animations.enabled = false;
+    animations.enabled = true;
 
     dwindle = {
       preserve_split = true;
