@@ -18,6 +18,10 @@
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
   services.tlp.settings = {
+    CPU_HWP_DYN_BOOST_ON_AC = 1;
+    CPU_HWP_DYN_BOOST_ON_BAT = 0;
+    CPU_HWP_DYN_BOOST_ON_SAV = 0;
+
     START_CHARGE_THRESH_BAT0 = 70;
     STOP_CHARGE_THRESH_BAT0 = 80;
   };
